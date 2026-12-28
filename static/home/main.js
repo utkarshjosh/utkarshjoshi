@@ -7,10 +7,10 @@ const small = innerWidth < 700;
 
 /* Heights and coordinates: Wikipedia, checked against the elevation data in the worker. */
 const CFG = {
-  lat: 29.4722, lon: 79.6479, az0: -18, az1: 56, el0: -9, el1: 5.5,
-  W: small ? 1536 : 2960, H: small ? 720 : 1400, cutThrough: 'Nanda Devi',
+  lat: 29.4722, lon: 79.6479, az0: -3, az1: 49, el0: -9, el1: 5,
+  W: small ? 1920 : 3648, H: small ? 780 : 1290, cutThrough: 'Nanda Devi',
   peaks: [
-    { name: 'Chaukhamba', height: 7138, lat: 30.74972, lon: 79.29111, stem: 22 },
+    { name: 'Nanda Ghunti', height: 6309, lat: 30.34833, lon: 79.71833, stem: 22 },
     { name: 'Trisul', height: 7120, lat: 30.31278, lon: 79.77722, stem: 26 },
     { name: 'Maiktoli', height: 6803, lat: 30.27333, lon: 79.87167, stem: 26, minor: true },
     { name: 'Nanda Devi', height: 7817, lat: 30.37583, lon: 79.97083, stem: 60 },
@@ -18,7 +18,7 @@ const CFG = {
     { name: 'Panchachuli', height: 6904, lat: 30.21417, lon: 80.42750, stem: 26 },
   ],
 };
-const STRETCH = 2.6;
+const STRETCH = 1.5;
 const view = $('.view'), glc = $('#gl'), ink = $('#ink'), readout = $('#readout');
 let T = null, minutes = 0, cut = 0, pan = 0, panTo = 0, visible = true, queued = false, chosen = null;
 
@@ -41,49 +41,65 @@ const VS = `#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
 const FS = `#version 300 es
 precision highp float;precision highp sampler2D;
-uniform sampler2D uG,uS;uniform vec2 uRes;uniform vec4 uMap;uniform vec4 uExt;uniform vec3 uSun;uniform vec3 uMoon;uniform float uAlt,uSunAz,uCut,uDpr,uMoonlight;out vec4 o;
+uniform sampler2D uG,uS,uH0,uH1;uniform float uEye;uniform vec2 uRes;uniform vec4 uMap;uniform vec4 uExt;uniform vec3 uSun;uniform vec3 uMoon;uniform float uAlt,uSunAz,uCut,uDpr,uMoonlight;out vec4 o;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 vec3 skyCol(float az,float el){
   float day=smoothstep(-1.,16.,uAlt),tw=smoothstep(-15.,-1.,uAlt)*(1.-smoothstep(3.,17.,uAlt));
   float side=exp(-pow(abs(mod(az-uSunAz+3.14159,6.28318)-3.14159)/1.5,2.));
-  float t=clamp(el/8.5,0.,1.);
-  vec3 top=mix(vec3(.011,.012,.016),vec3(.085,.135,.185),day),low=mix(vec3(.034,.036,.044),vec3(.44,.50,.53),day);
+  float t=clamp(el/15.,0.,1.);
+  vec3 top=mix(vec3(.011,.012,.016),vec3(.060,.128,.215),day),low=mix(vec3(.034,.036,.044),vec3(.40,.50,.585),day);
   vec3 c=mix(low,top,pow(t,.62));
   c+=tw*mix(vec3(.17,.115,.115),vec3(.56,.27,.13),side*.9)*exp(-t*4.2)*.62;
-  c+=tw*vec3(.018,.015,.018)*(1.-t);
+  c+=tw*vec3(.018,.015,.022)*(1.-t);
   return c;}
+// 1 where the light at this bearing and height clears the ground around it
+float lit(vec2 uv,vec3 l){
+  float k=clamp((degrees(atan(l.x,l.y))+(l.x<0.?360.:0.)-60.)/34.2857,0.,7.),el=degrees(asin(clamp(l.z,-1.,1.)));
+  vec4 a=texture(uH0,uv)*1.0119,b=texture(uH1,uv)*1.0119;a*=a*64.;b*=b*64.;float h[8]=float[8](a.r,a.g,a.b,a.a,b.r,b.g,b.b,b.a);
+  int i=int(min(k,6.));float r=mix(h[i],h[i+1],k-float(i));
+  return smoothstep(-1.1,1.7,el-r+.3);}
+// How much haze lies between the eye and a point, for air that thins with height
+float haze(float d,float h,float scale){float a=uEye/scale,b=h/scale,q=b-a;return d*(abs(q)<.001?exp(-a):(exp(-a)-exp(-b))/q);}
 void main(){
   vec2 px=vec2(gl_FragCoord.x,gl_FragCoord.y);
   float az=uMap.x+px.x/uMap.y,el=(px.y-uMap.z)/uMap.w;
   vec2 uv=vec2((az-uExt.x)/(uExt.y-uExt.x),(el-uExt.z)/(uExt.w-uExt.z));
   float ridge=texture(uS,vec2(uv.x,.5)).r;
-  vec3 sky=skyCol(az*.0174533,max(el,0.));
+  vec3 sky=skyCol(az*.0174533,max(el,0.)*uMap.w/uMap.y);
   float night=1.-smoothstep(-13.,-5.,uAlt);
   sky+=uMoonlight*vec3(.012,.016,.024);
   vec4 g=texture(uG,uv);
   vec3 n=vec3(g.xy,sqrt(max(0.02,1.-dot(g.xy,g.xy))));float d=g.z,h=g.w;
-  vec2 w=d*vec2(sin(az*.0174533),cos(az*.0174533));float grit=ns(w*3.1+h*2.)*.55+ns(w*8.3+h*9.)*.45;grit=mix(.5,grit,smoothstep(3.,16.,d));
-  float snow=smoothstep(3.9,5.1,h+(grit-.5)*.45)*smoothstep(.30,.60,n.z+(grit-.5)*.10);
-  vec3 forest=mix(vec3(.030,.046,.044),vec3(.085,.090,.070),smoothstep(.45,.75,grit)),rock=mix(vec3(.13,.135,.15),vec3(.21,.20,.20),grit);
-  vec3 alb=mix(mix(forest,rock,smoothstep(2.7,3.9,h+(grit-.5)*.5)),vec3(.86,.91,.97),snow);
+  vec2 w=d*vec2(sin(az*.0174533),cos(az*.0174533));float grit=ns(w*3.1+h*2.)*.5+ns(w*11.+h*23.)*.5;
+  // Snow holds on ledges and gentle ground, and lies lower on slopes that face north. Steep faces stay bare rock.
+  float line=4.35-.35*n.y+(grit-.5)*.5;
+  float snow=smoothstep(line,line+.5,h)*smoothstep(.45,.58,n.z+(grit-.5)*.16+smoothstep(5.2,7.,h)*.16);
+  vec3 forest=mix(vec3(.026,.044,.036),vec3(.050,.066,.048),grit),rock=mix(vec3(.085,.088,.098),vec3(.17,.16,.155),grit);
+  vec3 alb=mix(mix(forest,rock,smoothstep(3.1,3.9,h+(grit-.5)*.4)),vec3(.88,.92,.97),snow);
+  vec2 leaf=vec2(az*.0174533,el*.0174533)*d;float canopy=mix(.5,ns(leaf*65.)*.55+ns(leaf*150.)*.45,smoothstep(26.,7.,d)*(1.-smoothstep(2.6,3.2,h)));
+  alb*=.45+1.1*canopy;
   float dip=sqrt(max(h,0.)*2000./6371000.)*57.3,seen=smoothstep(-.9,.9,uAlt+dip);
-  vec3 warm=mix(vec3(1.,.36,.17),vec3(1.,.93,.84),smoothstep(-2.,17.,uAlt+dip*.4));
-  float lam=max(dot(n,normalize(vec3(uSun.xy,max(uSun.z,.035)))),0.);
+  vec3 warm=mix(vec3(1.,.40,.17),vec3(1.,.95,.87),smoothstep(-2.,20.,uAlt+dip*.3));
+  vec3 L=normalize(vec3(uSun.xy,max(uSun.z,.02)));
+  float lam=max(dot(n,L),0.)*lit(uv,uSun+vec3(0,0,dip*.0174533));
+  lam=mix(lam*.62+.12*seen,lam,smoothstep(2.7,3.8,h)); // tree cover scatters light, so hillsides shade softly
   float day=smoothstep(-1.,14.,uAlt);
-  vec3 amb=mix(vec3(.030,.034,.046),vec3(.26,.30,.35),day)*(.55+.45*n.z);
-  vec3 c=alb*(warm*lam*seen*mix(2.3,1.45,day)+amb);
-  c+=alb*(night*vec3(.014,.017,.024)+uMoonlight*max(dot(n,uMoon),0.)*vec3(.17,.20,.26));
+  vec3 amb=mix(vec3(.030,.034,.046),vec3(.135,.185,.27),day)*(.45+.55*n.z);
+  vec3 c=alb*(warm*lam*seen*mix(2.5,1.4,day)+amb);
+  c+=alb*(night*vec3(.030,.036,.050)+uMoonlight*max(dot(n,uMoon),0.)*lit(uv,uMoon)*vec3(.17,.20,.26));
   vec3 air=skyCol(az*.0174533,.2);
-  float thick=1.-exp(-d*mix(.016,.0052,smoothstep(1.,6.,h)));
-  c=mix(c,air*mix(.62,.86,day),thick*mix(.86,1.,day));
+  // Valley haze sits low and grey, clear air is thin and blue
+  float low=haze(d,h,1.05)*.085,clear=haze(d,h,7.5);
+  vec3 keep=exp(-low-clear*vec3(.0022,.0037,.0062));
+  c=c*keep+air*mix(vec3(.50,.58,.72),vec3(.60,.72,.86),day)*(1.-keep);
   float edge=smoothstep(.75,-.75,(el-ridge)*uMap.w);
   vec3 col=mix(sky,c,edge);
   // Reduce the scene to its ridgelines before cutting through it
   float dx=1.4*uDpr/uMap.w/(uExt.w-uExt.z);
   float jump=log(max(texture(uG,uv+vec2(0,dx)).z,.05))-log(max(texture(uG,uv-vec2(0,dx)).z,.05));
-  float line=max(smoothstep(.05,.20,jump)*step(el,ridge-.02),exp(-pow((el-ridge)*uMap.w/(1.1*uDpr),2.)));
-  vec3 draw=vec3(.0706,.0745,.0784)+line*mix(vec3(.17,.17,.17),vec3(.88,.88,.86),smoothstep(20.,95.,d))*(1.-smoothstep(.55,.9,uCut));
+  float trace=max(smoothstep(.05,.20,jump)*step(el,ridge-.02),exp(-pow((el-ridge)*uMap.w/(1.1*uDpr),2.)));
+  vec3 draw=vec3(.0706,.0745,.0784)+trace*mix(vec3(.17,.17,.17),vec3(.88,.88,.86),smoothstep(20.,95.,d))*(1.-smoothstep(.55,.9,uCut));
   col=1.-exp(-col*1.55);col=pow(col,vec3(1./1.75));
   col=mix(col,draw,smoothstep(.12,.42,uCut));
   o=vec4(col+(h2(px+uAlt)-.5)/170.,1.);}`;
@@ -101,7 +117,7 @@ function initGL() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  U = Object.fromEntries(['uG', 'uS', 'uRes', 'uMap', 'uExt', 'uSun', 'uAlt', 'uSunAz', 'uCut', 'uDpr', 'uMoon', 'uMoonlight'].map(k => [k, gl.getUniformLocation(pr, k)]));
+  U = Object.fromEntries(['uG', 'uS', 'uRes', 'uMap', 'uExt', 'uSun', 'uAlt', 'uSunAz', 'uCut', 'uDpr', 'uMoon', 'uMoonlight', 'uH0', 'uH1', 'uEye'].map(k => [k, gl.getUniformLocation(pr, k)]));
   return true;
 }
 function texture(unit, w, h, internal, format, type, data) {
@@ -112,10 +128,10 @@ function texture(unit, w, h, internal, format, type, data) {
 }
 
 /* ---- Framing: wide screens see the whole range, phones see Trisul to Nanda Kot ---- */
-const stretch = narrow => STRETCH * (narrow ? 1.25 : 1);
+const stretch = narrow => narrow ? 1.8 : STRETCH;
 function frame() {
   const w = view.clientWidth, h = view.clientHeight, narrow = w < 700;
-  const span = narrow ? 25 : 58, centre = narrow ? 15.5 : 16.5, pxAz = w / span;
+  const span = narrow ? 22.5 : 45, centre = narrow ? 16.2 : 22.7, pxAz = w / span;
   const pxEl = pxAz * stretch(narrow);
   let horizon = h * (narrow ? .40 : .30);
   if (T) { // keep the tallest label (its line plus text is about 95 px) below the intro links
@@ -136,7 +152,7 @@ function draw() {
   const s = above.sun, m = above.moon;
   if (T && gl) {
     gl.viewport(0, 0, glc.width, glc.height);
-    gl.uniform1i(U.uG, 0); gl.uniform1i(U.uS, 1); gl.uniform2f(U.uRes, glc.width, glc.height);
+    gl.uniform1i(U.uG, 0); gl.uniform1i(U.uS, 1); gl.uniform1i(U.uH0, 2); gl.uniform1i(U.uH1, 3); gl.uniform1f(U.uEye, T.eye.stand / 1000); gl.uniform2f(U.uRes, glc.width, glc.height);
     gl.uniform4f(U.uMap, f.az, f.pxAz * dpr, f.horizon * dpr, f.pxEl * dpr); gl.uniform4f(U.uExt, CFG.az0, CFG.az1, CFG.el0, CFG.el1);
     gl.uniform3f(U.uSun, ...toward(s)); gl.uniform3f(U.uMoon, ...toward(m)); gl.uniform1f(U.uMoonlight, (1 - smooth(-12, -4, s.alt)) * smooth(-1, 12, m.alt) * m.lit ** 1.6); gl.uniform1f(U.uAlt, s.alt); gl.uniform1f(U.uSunAz, s.az * RAD); gl.uniform1f(U.uCut, cut); gl.uniform1f(U.uDpr, dpr);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -270,7 +286,7 @@ const airAt = name => { const a = hourAt(name); return a ? ` About ${degrees(a.t
 function tellAir() {
   const top = hourAt('Nanda Devi'), here = hourAt('here'); $('#air').hidden = !top || !here;
   if (!top || !here) return;
-  $('#air span').textContent = `Nanda Devi ${degrees(top.temp)}, wind ${top.wind} km/h, ${top.cloud}% cloud. Viewpoint ${degrees(here.temp)}, ${here.cloud}% cloud.` + (Math.max(top.cloud, here.cloud) >= 70 ? ' Cloud may hide the peaks, so this is drawn clear.' : '');
+  $('#air span').textContent = `Nanda Devi ${degrees(top.temp)}, wind ${top.wind} km/h, ${top.cloud}% cloud. Mukteshwar ${degrees(here.temp)}, ${here.cloud}% cloud.` + (Math.max(top.cloud, here.cloud) >= 70 ? ' Cloud may hide the peaks, so this is drawn clear.' : '');
 }
 async function fetchAir() {
   const q = k => POINTS.map(p => p[k]).join(',');
@@ -303,7 +319,7 @@ function stillStory() {
   const pr = T.prof, last = pr[pr.length - 1][0], far = T.peaks.find(p => p.name === T.target), low = pr.reduce((m, v) => v[1] < m[1] ? v : m);
   const x = d => d / last * 1000, y = h => 330 - h / 7800 * 290;
   const s = document.createElement('section'); s.className = 'band cut-static'; s.append(...$('.cut-copy').children);
-  s.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 1000 340" role="img" aria-label="Cross-section from the viewpoint at ${metres(T.eye.h)}, down to ${metres(low[1])}, up to ${far.name} at ${metres(far.height)}, ${km(far.dist)} away"><path d="M0 340L${pr.map(([d, h]) => x(d).toFixed(1) + ' ' + y(h).toFixed(1)).join('L')}L1000 340Z" fill="#CFCDC5"/><path d="M${pr.map(([d, h]) => x(d).toFixed(1) + ' ' + y(h).toFixed(1)).join('L')}" fill="none" stroke="#17191A" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><p>${metres(T.eye.h)} where you stand, ${metres(low[1])} in the lowest valley, ${metres(far.height)} at the top of ${far.name}, ${km(far.dist)} away.</p>`);
+  s.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 1000 340" role="img" aria-label="Cross-section from Mukteshwar at ${metres(T.eye.h)}, down to ${metres(low[1])}, up to ${far.name} at ${metres(far.height)}, ${km(far.dist)} away"><path d="M0 340L${pr.map(([d, h]) => x(d).toFixed(1) + ' ' + y(h).toFixed(1)).join('L')}L1000 340Z" fill="#CFCDC5"/><path d="M${pr.map(([d, h]) => x(d).toFixed(1) + ' ' + y(h).toFixed(1)).join('L')}" fill="none" stroke="#17191A" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><p>${metres(T.eye.h)} at Mukteshwar, ${metres(low[1])} in the lowest valley, ${metres(far.height)} at the top of ${far.name}, ${km(far.dist)} away.</p>`);
   $('.stage').after(s);
 }
 addEventListener('resize', request);
@@ -334,13 +350,15 @@ function received({ data }) {
   if (gl) {
     texture(0, CFG.W, CFG.H, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, data.g);
     texture(1, CFG.W, 1, gl.R32F, gl.RED, gl.FLOAT, data.sky);
+    const n = data.sw * data.sh; // eight shadow directions, four to a texture
+    for (const k of [0, 1]) { const px = new Uint8Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) px[i * 4 + c] = data.shade[(k * 4 + c) * n + i]; texture(2 + k, data.sw, data.sh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   }
-  data.g = null; window.__terrain = data; data.ms = Math.round(performance.now() - t0);
+  data.g = data.shade = null; window.__terrain = data; data.ms = Math.round(performance.now() - t0);
   addPeaks();
   const pr = data.prof, far = data.peaks.find(p => p.name === data.target);
   const summit = pr.reduce((m, v, i) => v[0] > far.dist - 4000 && v[1] > pr[m][1] ? i : m, 0);
   const low = pr.reduce((m, v, i) => v[1] < pr[m][1] ? i : m, 0);
-  markEls = [[0, 'You are here', metres(data.eye.h), 14, 0], [low, 'Lowest valley', metres(pr[low][1]), -62, -50], [summit, far.name, `${metres(far.height)}, ${km(far.dist)} away`, 14, -72]].map(([i, n, t, dy, shift]) => {
+  markEls = [[0, 'Mukteshwar', `${metres(data.eye.h)}, the viewpoint`, 14, 0], [low, 'Lowest valley', metres(pr[low][1]), -62, -50], [summit, far.name, `${metres(far.height)}, ${km(far.dist)} away`, 14, -72]].map(([i, n, t, dy, shift]) => {
     const el = document.createElement('span'); el.innerHTML = `<b>${n}</b>${t}`; markBox.append(el); return { el, i, dy, shift };
   });
   readout.textContent = rest(); glc.classList.add('ready');

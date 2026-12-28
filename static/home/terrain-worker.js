@@ -11,6 +11,7 @@ const destination = (lat, lon, brg, d) => {
   const q = Math.asin(Math.sin(p) * Math.cos(a) + Math.cos(p) * Math.sin(a) * Math.cos(t));
   return [q / RAD, lon + Math.atan2(Math.sin(t) * Math.sin(a) * Math.cos(p), Math.cos(a) - Math.sin(p) * Math.sin(q)) / RAD];
 };
+const SUNWARD = k => 60 + k * 240 / 7;
 const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
 const half = v => {
   f32[0] = v; const x = u32[0], s = (x >>> 16) & 0x8000, e = ((x >>> 23) & 255) - 112;
@@ -69,14 +70,22 @@ async function loadLevel(cfg, z, dMin, dMax, tick) {
     const u = x - i, v = y - j, k = j * w + i;
     return (data[k] * (1 - u) + data[k + 1] * u) * (1 - v) + (data[k + w] * (1 - u) + data[k + w + 1] * u) * v;
   };
-  return { z, at, mpp: 2 * Math.PI * R * Math.cos((cfg.lat + 0.5) * RAD) / (2 ** z * 256) };
+  const k11 = 2 ** (z - 11);
+  return { z, at, x0: x0 * 256 / k11 + 1, x1: (x1 + 1) * 256 / k11 - 1, y0: y0 * 256 / k11 + 1, y1: (y1 + 1) * 256 / k11 - 1, mpp: 2 * Math.PI * R * Math.cos((cfg.lat + 0.5) * RAD) / (2 ** z * 256) };
+}
+
+/* Forest on the nearer hills, so their edges are treetops and not bare curves. Heights in metres. */
+const rnd = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+function trees(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), stand = rnd(i >> 4, j >> 4), t = rnd(i, j);
+  return 5 + 9 * stand + 13 * t * t;
 }
 
 async function compute(cfg, post) {
     let done = 0, total = 0;
     const tick = (a, b) => { done += a; total += b; post({ type: 'progress', done, total }); };
-    const NEAR = 14000, FAR = 168000;
-    const [near, far] = await Promise.all([loadLevel(cfg, 12, 0, NEAR + 1500, tick), loadLevel(cfg, 11, NEAR - 1500, FAR, tick)]);
+    const NEAR = 14000, FAR = 150000, FZ = cfg.fine ? 12 : 11, FS = 2 ** (FZ - 11); // the saved view uses finer tiles than the live fallback
+    const [near, far] = await Promise.all([loadLevel(cfg, 12, 0, NEAR + 1500, tick), loadLevel(cfg, FZ, NEAR - 1500, FAR, tick)]);
 
     // Stand on the highest ground within 700 m of the given point.
     let eye = { h: -1 };
@@ -99,8 +108,8 @@ async function compute(cfg, post) {
       for (let d = 120; d < FAR; d += Math.max(25, Math.min(90, d * 0.0025))) {
         const n = d / NODE | 0, f = d / NODE - n;
         const mx = nx11[n] + (nx11[n + 1] - nx11[n]) * f, my = ny11[n] + (ny11[n + 1] - ny11[n]) * f;
-        const lv = d < NEAR ? near : far, s = d < NEAR ? 2 : 1, x = mx * s, y = my * s;
-        const h = lv.at(x, y), a = Math.atan2(h - h0 - drop(d), d) / RAD;
+        const lv = d < NEAR ? near : far, s = d < NEAR ? 2 : FS, x = mx * s, y = my * s;
+        const ground = lv.at(x, y), h = ground + (d > 500 && d < 16000 && ground < 2900 ? trees(x * 6, y * 6) : 0), a = Math.atan2(h - h0 - drop(d), d) / RAD;
         if (a > top) {
           const r1 = Math.min(H, Math.ceil((a - el0) / (el1 - el0) * H));
           if (r1 > row) {
@@ -125,14 +134,31 @@ async function compute(cfg, post) {
       if (row > 0) for (let r = row; r < Math.min(H, row + 6); r++) g.copyWithin((r * W + c) * 4, ((row - 1) * W + c) * 4, ((row - 1) * W + c) * 4 + 4);
     }
 
+    // For every third pixel, how high the ground rises in eight directions. The shader compares that with the sun to cast shadows.
+    const sw = Math.floor(W / 3), sh = Math.floor(H / 3), shade = new Uint8Array(sw * sh * 8), cosL = Math.cos((eye.lat + .5) * RAD);
+    const mAt = 2 * Math.PI * R * cosL / (2 ** 11 * 256);
+    for (let c = 0; c < sw; c++) for (let r = 0; r < sh; r++) {
+      const o = ((r * 3 + 1) * W + c * 3 + 1) * 4, d = unhalf(g[o + 2]) * 1000, h = unhalf(g[o + 3]) * 1000;
+      if (!d) continue;
+      const [x, y] = merc(...destination(eye.lat, eye.lon, az0 + (c * 3 + 1.5) / W * (az1 - az0), d), 11);
+      for (let k = 0; k < 8; k++) {
+        const b = SUNWARD(k) * RAD, sx = Math.sin(b) / mAt, sy = -Math.cos(b) / mAt; let t = 0;
+        for (let q = 90; q < 32000; q *= 1.09) {
+          const qx = x + sx * q, qy = y + sy * q, f = (qy - far.y0) > 0 && qx > far.x0 && qx < far.x1 && qy < far.y1 ? far.at(qx * FS, qy * FS) : -1e4;
+          if (f > -500) t = Math.max(t, (f - h - 6 - drop(q)) / q);
+        }
+        shade[(k * sh + r) * sw + c] = Math.min(63, Math.round(Math.sqrt(Math.atan(t) / RAD / 64) * 63)) * 4; // finest near the horizon, where low sun is fussy
+      }
+    }
+
     // Snap each published coordinate to the local summit, then test whether it can really be seen.
     const peaks = cfg.peaks.map(p => {
       let best = { h: -1 };
-      for (let i = -20; i <= 20; i++) for (let j = -20; j <= 20; j++) {
-        const [px, py] = merc(p.lat, p.lon, 11), h = far.at(px + i, py + j);
+      for (let i = -20 * FS; i <= 20 * FS; i++) for (let j = -20 * FS; j <= 20 * FS; j++) {
+        const [px, py] = merc(p.lat, p.lon, FZ), h = far.at(px + i, py + j);
         if (h > best.h) best = { h, px: px + i, py: py + j };
       }
-      const n = 2 ** 11 * 256, lon = best.px / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * best.py / n))) / RAD;
+      const n = 2 ** FZ * 256, lon = best.px / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * best.py / n))) / RAD;
       const dLat = (lat - eye.lat) * RAD, dLon = (lon - eye.lon) * RAD, p1 = eye.lat * RAD, p2 = lat * RAD;
       const s = Math.sin(dLat / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dLon / 2) ** 2;
       const dist = 2 * R * Math.asin(Math.sqrt(s));
@@ -146,9 +172,9 @@ async function compute(cfg, post) {
     const target = peaks.find(p => p.name === cfg.cutThrough), prof = [];
     for (let i = 0; i <= 480; i++) {
       const d = i / 480 * (target.dist + 9000), [px, py] = merc(...destination(eye.lat, eye.lon, target.brg, d), 11);
-      prof.push([d, d < NEAR ? near.at(px * 2, py * 2) : far.at(px, py)]);
+      prof.push([d, d < NEAR ? near.at(px * 2, py * 2) : far.at(px * FS, py * FS)]);
     }
-    return { type: 'done', g, sky, skyD, skyH, pick, pw, ph, eye: { ...eye, stand: h0 }, peaks, prof, target: target.name };
+    return { type: 'done', g, sky, skyD, skyH, pick, pw, ph, shade, sw, sh, eye: { ...eye, stand: h0 }, peaks, prof, target: target.name };
 }
 
 /* Saved form: JSON header, the skyline and readout arrays, then slope x, slope y, distance and
@@ -165,10 +191,11 @@ function pack(t, cfg) {
     const q = k => CODE[c][0](unhalf(t.g[k * 4 + c]));
     planes[c * n + i] = q(i) - (i >= W ? q(i - W) : 0);
   }
-  const { g, sky, skyD, skyH, pick: _, ...rest } = t;
+  const { g, sky, skyD, skyH, pick: _, shade, ...rest } = t;
+  const steps = shade.map((v, i) => v - (i % (t.sw * t.sh) >= t.sw ? shade[i - t.sw] : 0));
   let head = new TextEncoder().encode(JSON.stringify({ key: key(cfg), ...rest }));
   const padded = new Uint8Array(Math.ceil(head.length / 4) * 4).fill(32); padded.set(head);
-  const parts = [new Uint32Array([padded.length]), padded, t.sky, t.skyD, t.skyH, pick, planes].map(a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+  const parts = [new Uint32Array([padded.length]), padded, t.sky, t.skyD, t.skyH, pick, planes, steps].map(a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   const out = new Uint8Array(parts.reduce((s, a) => s + a.length, 0)); let o = 0;
   for (const a of parts) { out.set(a, o); o += a.length; }
   return out;
@@ -185,12 +212,14 @@ function unpack(buf, cfg) {
     const lut = Uint16Array.from({ length: 256 }, (_, b) => half(CODE[c][1](b))), base = c * n;
     for (let i = 0; i < n; i++) { if (i >= W) p[base + i] += p[base + i - W]; t.g[i * 4 + c] = lut[p[base + i]]; }
   }
+  o += n * 4; t.shade = new Uint8Array(buf, o, t.sw * t.sh * 8).slice();
+  for (let i = 0; i < t.shade.length; i++) if (i % (t.sw * t.sh) >= t.sw) t.shade[i] += t.shade[i - t.sw];
   return t;
 }
 
 onmessage = async ({ data: cfg }) => {
   postMessage({ type: 'started' });
-  const send = t => postMessage(t, [t.g.buffer, t.sky.buffer, t.skyD.buffer, t.skyH.buffer, t.pick.buffer]);
+  const send = t => postMessage(t, [t.g.buffer, t.sky.buffer, t.skyD.buffer, t.skyH.buffer, t.pick.buffer, t.shade.buffer]);
   try {
     const res = await fetch(new URL(`terrain-${cfg.W}.bin`, self.location.href));
     if (!res.ok) throw new Error('saved terrain ' + res.status);

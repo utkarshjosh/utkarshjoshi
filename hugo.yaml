@@ -81,7 +81,7 @@ params:
   ShowAllPagesInArchive: true
   ShowPageNums: true
   ShowToc: true
-  images: ["images/share-card.jpg"]
+  images: ["images/share-card.jpg?v=2"]
 
   profileMode:
     enabled: true

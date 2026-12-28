@@ -49,6 +49,7 @@ h1{font-size:clamp(2.7rem,6vw,5.6rem);font-stretch:112%;font-weight:500;letter-s
 .deck>*{pointer-events:auto}
 .readout{font:400 .86rem/1.5 var(--mono);min-height:3em;display:flex;align-items:end;max-width:46ch}
 .report{font-size:.86rem;line-height:1.5;color:#C9CCCA;max-width:62ch}.report .readout{color:#F1F3F2;min-height:1.5em;max-width:none;margin-bottom:5px}.report a{color:inherit}
+.report .place{color:#F1F3F2;font-size:.95rem;margin-bottom:3px}
 .clock [hidden]{display:block;visibility:hidden}
 .clock{display:grid;grid-template-columns:auto auto;gap:4px 20px;align-items:center;font-size:.86rem;flex:none;width:min(320px,100%)}
 .clock label{display:flex;gap:10px}
