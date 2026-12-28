@@ -191,7 +191,7 @@ function unpack(buf, cfg) {
 onmessage = async ({ data: cfg }) => {
   const send = t => postMessage(t, [t.g.buffer, t.sky.buffer, t.skyD.buffer, t.skyH.buffer, t.pick.buffer]);
   try {
-    const res = await fetch(new URL(`terrain-${cfg.W}.bin${self.location.search}`, self.location.href));
+    const res = await fetch(new URL(`terrain-${cfg.W}.bin`, self.location.href));
     if (!res.ok) throw new Error('saved terrain ' + res.status);
     return send(unpack(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), cfg));
   } catch (e) { console.warn('Calculating the terrain instead:', String(e)); }
