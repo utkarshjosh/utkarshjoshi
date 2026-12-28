@@ -48,7 +48,7 @@ outputs:
 
 params:
   env: production
-  description: "Backend-focused Software Engineer specializing in Node.js, TypeScript, and Python with experience in Web3 and AI-driven products"
+  description: "Utkarsh Joshi is an AI engineer who builds agents, backends and the occasional water tank sensor."
   author: Utkarsh Joshi
 
   # Assets configuration

@@ -1,0 +1,187 @@
+{{- /* Standalone homepage. Its files live in static/home. $v makes browsers fetch new CSS and JS after each deploy. */ -}}
+{{- $v := now.Unix -}}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index, follow">
+<title>Utkarsh Joshi</title>
+<meta name="description" content="{{ site.Params.description }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<link rel="icon" href="/images/favicon.ico">
+<meta name="theme-color" content="#121314">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,300..700&family=Sometype+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/home/style.css?v={{ $v }}">
+{{- range .AlternativeOutputFormats }}
+<link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}">
+{{- end }}
+{{- with site.Params.analytics.google }}{{ if and .enabled .id }}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ .id }}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config",{{ .id }})</script>
+{{- end }}{{ end }}
+{{ partial "templates/opengraph.html" . }}
+{{ partial "templates/twitter_cards.html" . }}
+{{ partial "templates/schema_json.html" . }}
+</head>
+<body>
+<a class="skip" href="#work">Skip to work</a>
+<header class="bar">
+  <a class="bar-name" href="#top">Utkarsh Joshi</a>
+  <nav aria-label="Main">
+    <a href="#work">Work</a><a href="#workshop">Workshop</a><a href="#notes">Field notes</a><a href="#outside">Outside</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="stage" aria-label="Introduction">
+    <div class="view">
+      <canvas id="gl" aria-hidden="true"></canvas>
+      <canvas id="ink" aria-hidden="true"></canvas>
+      <div class="intro">
+        <h1>Utkarsh Joshi</h1>
+        <p class="role">AI engineer. I like knowing what happens after you click the button.</p>
+        <p class="links"><a href="#work">See the work</a><a href="https://github.com/utkarshjosh">GitHub</a><a href="https://linkedin.com/in/utkarshwithknack">LinkedIn</a></p>
+      </div>
+      <div class="peaks" role="group" aria-label="Peaks in view"></div>
+      <div class="cut-copy">
+        <h2>From here it looks like a wall.</h2>
+        <p>Cut it open and you find what the view leaves out: valleys, foothills, and a very long way to go. I look at software, bicycles and dashcams the same way.</p>
+      </div>
+      <div class="cut-marks" aria-hidden="true"></div>
+      <div class="deck">
+        <p id="readout" class="readout" aria-live="polite">Loading the mountains</p>
+        <div class="clock">
+          <label for="time">Time of day <output id="clock" for="time">06:50</output></label>
+          <input id="time" type="range" min="300" max="1200" step="1" value="425" aria-valuetext="07:05">
+          <button id="now" type="button">Use the time there now</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="band hello">
+    <img src="/home/img/valley.webp" width="1280" height="960" alt="Utkarsh smiling in a blue jacket, with a river valley and snow peaks behind">
+    <div>
+      <h2>I go and look.</h2>
+      <p>I’m from Haldwani, where the plains stop and the Himalaya starts. I work on AI agents and data systems at Xebia. Before that I spent four years on real-time backends and Web3.</p>
+      <p>I like systems I can reason about: plain logic where it does the job, AI where it earns its place, and a clear answer to what happens when it breaks.</p>
+    </div>
+  </section>
+
+  <section id="work" class="band">
+    <h2>Work, cut open</h2>
+    <p class="lede">What you see is on the surface. Go down a layer to see what it rests on.</p>
+
+    <article class="job">
+      <div class="job-head">
+        <h3>AquaMind</h3>
+        <p>Tells you how much water is in the tank on the roof. It started in school, with a spare doorbell that rang when the water rose.</p>
+        <p class="links"><a href="https://aquamind.utkarshjoshi.com">Visit AquaMind</a><a href="https://github.com/utkarshjosh/smart-water-tank">Source</a><a href="/posts/aquamind/">The full story</a></p>
+      </div>
+      <div class="strata" style="--n:5">
+        <details name="aqua" open><summary>Your phone buzzes</summary><p>The app shows the level and temperature, and warns you when the tank runs low or is about to overflow.</p></details>
+        <details name="aqua"><summary>A server decides it matters</summary><p>Node and TypeScript check every reading before it is stored in PostgreSQL. Each household only sees its own devices.</p></details>
+        <details name="aqua"><summary>The device waits out bad Wi‑Fi</summary><p>An ESP8266 keeps readings in its own flash storage, so a router restart does not leave a hole in the history.</p></details>
+        <details name="aqua"><summary>An echo becomes a number</summary><p>A waterproof ultrasonic sensor times a click bouncing off the surface. Filtering throws away ripples and sudden spikes.</p></details>
+        <details name="aqua"><summary>Water, which ruins everything</summary><p>The first version put metal probes in the tank. They were rust within a month. The new sensor never touches water, but it cannot see the last 20 cm, so a full tank is the hardest thing to measure.</p></details>
+      </div>
+    </article>
+
+    <article class="job">
+      <div class="job-head">
+        <h3>Citations</h3>
+        <p>Research papers as a feed you can swipe through, with the abstract turned into plain English.</p>
+        <p class="links"><a href="https://github.com/utkarshjosh/citations">Source</a><a href="/posts/building-citations-tiktok-for-research/">How it was built</a></p>
+      </div>
+      <div class="strata" style="--n:4">
+        <details name="cite" open><summary>One card, one paper</summary><p>A phone-first web app you can install. Swipe up for the next paper.</p></details>
+        <details name="cite"><summary>Three questions, answered in order</summary><p>Separate steps write the summary, explain why the paper matters, and look for practical uses. Each hands structured data to the next.</p></details>
+        <details name="cite"><summary>A check before anything ships</summary><p>A last step validates what the model wrote. A paper that fails is logged and skipped, and the rest keep moving.</p></details>
+        <details name="cite"><summary>Two model providers, on purpose</summary><p>Gemini and Groq can both do the work, which keeps the cost down and means one outage is not the end of the day.</p></details>
+      </div>
+    </article>
+
+    <article class="job still">
+      <div class="job-head">
+        <h3>Still</h3>
+        <p>A free wallpaper app for the Mac. It changes your desktop on a schedule and runs one picture across all your displays.</p>
+        <p class="links"><a href="https://walls.utkarshjoshi.com">Get the beta</a><a href="https://github.com/utkarshjosh/walls-app">Source</a></p>
+      </div>
+      <div class="demo" id="demo">
+        <p>There is a working mock-up of the app you can click around in, right here on the page.</p>
+        <button type="button" id="load-demo">Open the demo</button>
+      </div>
+    </article>
+  </section>
+
+  <section id="workshop" class="dark shop"><div class="band">
+    <div class="shop-top">
+      <div><h2>Workshop</h2><p class="lede">Unfinished, on purpose or otherwise.</p></div>
+      <img src="/home/img/desk.webp" width="1800" height="1121" alt="A desk with a laptop, a monitor, a mechanical keyboard and a fair amount of cable" loading="lazy">
+    </div>
+    <div class="bench">
+      <div>
+        <h3>A pump switch that cannot be trusted yet</h3>
+        <p>The other half of AquaMind: a relay that turns the water pump on from a phone or from the switch on the wall. It runs on the bench with an LED standing in for the pump.</p>
+      </div>
+      <figure>
+        <svg id="relay" viewBox="0 0 520 210" role="img" aria-label="Wall switch and phone both feed a controller, which drives a relay and then the pump">
+          <g fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M78 52H176V92H220M74 158H176V118H220M300 105H362M418 105H452"/>
+            <rect x="220" y="70" width="80" height="70"/><path d="M362 105l44-22M412 105h6"/><circle cx="362" cy="105" r="3.5" fill="currentColor"/><circle cx="414" cy="105" r="3.5" fill="currentColor"/>
+            <circle cx="474" cy="105" r="22"/><path d="M50 40h28v24H50zM56 138h18v40H56z"/>
+          </g>
+          <g fill="currentColor" font-size="13"><text x="38" y="28">Wall switch</text><text x="44" y="198">Phone</text><text x="222" y="60">Controller</text><text x="366" y="138">Relay</text><text x="456" y="148">Pump</text></g>
+        </svg>
+      </figure>
+      <ul class="rules">
+        <li>Always starts with the pump off, because a power cut should never switch it on.</li>
+        <li>Turns itself off after 45 minutes, with or without Wi‑Fi.</li>
+        <li>Any flip of the wall switch changes the pump, so the switch and the app never argue about who is right.</li>
+      </ul>
+    </div>
+  </div></section>
+
+  <section id="notes" class="band">
+    <h2>Field notes</h2>
+    <ul class="notes">
+      <li><a href="/posts/the-graph-is-not-the-agent/"><span>The graph isn’t the agent</span><small>Why a tool loop makes a great demo and a poor agent</small><time datetime="2026-07-01">July 2026</time></a></li>
+      <li><a href="/posts/aquamind/"><span>From rusted wires to cloud native</span><small>From a school doorbell hack to a device with its own app</small><time datetime="2025-12-09">December 2025</time></a></li>
+      <li><a href="/posts/automating-the-mundane/"><span>Automating the mundane</span><small>A great deal of engineering to avoid one button</small><time datetime="2025-11-26">November 2025</time></a></li>
+      <li><a href="/posts/free-docker-pipeline/"><span>A zero-cost release pipeline</span><small>Shipping containers without a bill</small><time datetime="2025-11-22">November 2025</time></a></li>
+    </ul>
+    <p class="links"><a href="/posts/">All field notes</a></p>
+  </section>
+
+  <section id="outside" class="band outside">
+    <div class="outside-copy">
+      <h2>Outside the editor</h2>
+      <p>I ride a mountain bike, walk uphill for fun, play the keyboard, and read people like Dostoevsky and Sapolsky on why we do what we do. I will also research a dashcam for far longer than it deserves.</p>
+    </div>
+    <figure class="p-trek"><img src="/home/img/trek.webp" width="1080" height="1296" alt="Utkarsh with a rucksack and walking stick on a path through tall grass, hills behind" loading="lazy"><figcaption>The slow way up.</figcaption></figure>
+    <figure class="p-ride"><img src="/home/img/ride.webp" width="1500" height="1069" alt="Utkarsh in a cycling helmet and face cover among pine trees" loading="lazy"><figcaption>Out on the bike. Under there somewhere.</figcaption></figure>
+    <figure class="p-gunji"><img src="/home/img/gunji.webp" width="960" height="1152" alt="Utkarsh with arms spread under a wooden gate that reads I love Gunji" loading="lazy"><figcaption>Gunji, up near the border.</figcaption></figure>
+    <figure class="p-cool"><img src="/home/img/cool.webp" width="900" height="1056" alt="Utkarsh laughing in giant novelty glasses that spell Cool" loading="lazy"><figcaption>Serious research, eyewear division.</figcaption></figure>
+    <figure class="p-lake"><img src="/home/img/lake.webp" width="1200" height="1280" alt="Utkarsh by a lake at night, town lights reflected in the water" loading="lazy"><figcaption>Night by the lake.</figcaption></figure>
+    <figure class="p-coffee"><img src="/home/img/coffee.webp" width="900" height="1032" alt="Coffee in a yellow cup beside a keyboard" loading="lazy"><figcaption>Not that sort of keyboard.</figcaption></figure>
+  </section>
+</main>
+
+<footer class="dark"><div class="band foot">
+  <img src="/home/img/studio.webp" width="760" height="950" alt="Portrait of Utkarsh Joshi" loading="lazy">
+  <div>
+    <h2>Say hello</h2>
+    <p class="now">Right now I’m teaching a relay to be careful with a water pump, and getting Still out of beta.</p>
+    <p class="links"><a href="https://linkedin.com/in/utkarshwithknack">LinkedIn</a><a href="https://github.com/utkarshjosh">GitHub</a><a href="https://x.com/Utkajoshi">X</a></p>
+    <p class="credit">The view at the top is calculated, not photographed: public elevation data, seen from near Mukteshwar in Uttarakhand, lit by the sun’s real position. Heights are stretched <span id="stretch">2.6</span> times so the peaks read on a screen. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation data credits</a></p>
+  </div>
+</div></footer>
+<noscript><style>.deck,.demo{display:none}</style></noscript>
+<script src="/home/vendor/gsap.min.js"></script>
+<script src="/home/vendor/ScrollTrigger.min.js"></script>
+<script src="/home/main.js?v={{ $v }}" type="module"></script>
+</body>
+</html>
