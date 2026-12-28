@@ -5,9 +5,6 @@ draft: false
 description: "Python framework for building and deploying AI agents for process automation"
 image: "images/projects/brain.jpg"
 tags: ["AI", "Python", "Automation"]
-github: "https://github.com/utkarshjosh/ai-agent-framework"
-demo: "https://demo.ai-agent-framework.com"
-blog: "/posts/building-ai-agents"
 ---
 
 A powerful Python framework for building and deploying AI agents that automate complex business processes. Combines the latest advances in AI with practical automation needs.

@@ -72,10 +72,9 @@ async function loadLevel(cfg, z, dMin, dMax, tick) {
   return { z, at, mpp: 2 * Math.PI * R * Math.cos((cfg.lat + 0.5) * RAD) / (2 ** z * 256) };
 }
 
-onmessage = async ({ data: cfg }) => {
-  try {
+async function compute(cfg, post) {
     let done = 0, total = 0;
-    const tick = (a, b) => { done += a; total += b; postMessage({ type: 'progress', done, total }); };
+    const tick = (a, b) => { done += a; total += b; post({ type: 'progress', done, total }); };
     const NEAR = 14000, FAR = 168000;
     const [near, far] = await Promise.all([loadLevel(cfg, 12, 0, NEAR + 1500, tick), loadLevel(cfg, 11, NEAR - 1500, FAR, tick)]);
 
@@ -149,7 +148,52 @@ onmessage = async ({ data: cfg }) => {
       const d = i / 480 * (target.dist + 9000), [px, py] = merc(...destination(eye.lat, eye.lon, target.brg, d), 11);
       prof.push([d, d < NEAR ? near.at(px * 2, py * 2) : far.at(px, py)]);
     }
-    postMessage({ type: 'done', g, sky, skyD, skyH, pick, pw, ph, eye: { ...eye, stand: h0 }, peaks, prof, target: target.name },
-      [g.buffer, sky.buffer, skyD.buffer, skyH.buffer, pick.buffer]);
-  } catch (e) { postMessage({ type: 'error', message: String(e) }); }
+    return { type: 'done', g, sky, skyD, skyH, pick, pw, ph, eye: { ...eye, stand: h0 }, peaks, prof, target: target.name };
+}
+
+/* Saved form: JSON header, the skyline and readout arrays, then slope x, slope y, distance and
+   height as one byte each, stored as differences from the row below so they compress well. */
+const unhalf = h => { const e = (h >> 10) & 31, m = h & 1023, s = h & 0x8000 ? -1 : 1; return s * (e ? 2 ** (e - 15) * (1 + m / 1024) : 0); };
+const CODE = [0, 1].map(() => [v => Math.round(v / (1 + Math.abs(v)) * 127) + 128, b => { const t = (b - 128) / 127; return Math.abs(t) >= 1 ? Math.sign(t) * 126 : t / (1 - Math.abs(t)); }])
+  .concat([[v => v <= 0 ? 0 : Math.max(1, Math.min(255, Math.round(1 + 254 * Math.log(v / .1) / Math.log(1700)))), b => b ? .1 * 1700 ** ((b - 1) / 254) : 0],
+    [v => Math.max(0, Math.min(255, Math.round(v / 8 * 255))), b => b / 255 * 8]]);
+const key = cfg => JSON.stringify([cfg.lat, cfg.lon, cfg.az0, cfg.az1, cfg.el0, cfg.el1, cfg.W, cfg.H, cfg.cutThrough, cfg.peaks]);
+function pack(t, cfg) {
+  const { W, H } = cfg, n = W * H, planes = new Uint8Array(n * 4), pick = new Uint16Array(t.pick.length);
+  for (let i = 0; i < pick.length; i += 2) { pick[i] = Math.round(t.pick[i] / 4); pick[i + 1] = Math.round(t.pick[i + 1]); }
+  for (let c = 0; c < 4; c++) for (let i = n - 1; i >= 0; i--) {
+    const q = k => CODE[c][0](unhalf(t.g[k * 4 + c]));
+    planes[c * n + i] = q(i) - (i >= W ? q(i - W) : 0);
+  }
+  const { g, sky, skyD, skyH, pick: _, ...rest } = t;
+  let head = new TextEncoder().encode(JSON.stringify({ key: key(cfg), ...rest }));
+  const padded = new Uint8Array(Math.ceil(head.length / 4) * 4).fill(32); padded.set(head);
+  const parts = [new Uint32Array([padded.length]), padded, t.sky, t.skyD, t.skyH, pick, planes].map(a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+  const out = new Uint8Array(parts.reduce((s, a) => s + a.length, 0)); let o = 0;
+  for (const a of parts) { out.set(a, o); o += a.length; }
+  return out;
+}
+function unpack(buf, cfg) {
+  const { W, H } = cfg, n = W * H, hl = new Uint32Array(buf, 0, 1)[0], t = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
+  if (t.key !== key(cfg)) throw new Error('saved terrain is for other settings');
+  let o = 4 + hl; const floats = () => { const a = new Float32Array(buf, o, W).slice(); o += W * 4; return a; };
+  t.sky = floats(); t.skyD = floats(); t.skyH = floats();
+  const raw = new Uint16Array(buf, o, t.pw * t.ph * 2); o += raw.byteLength;
+  t.pick = Float32Array.from(raw, (v, i) => i & 1 ? v : v * 4);
+  const p = new Uint8Array(buf, o, n * 4); t.g = new Uint16Array(n * 4);
+  for (let c = 0; c < 4; c++) {
+    const lut = Uint16Array.from({ length: 256 }, (_, b) => half(CODE[c][1](b))), base = c * n;
+    for (let i = 0; i < n; i++) { if (i >= W) p[base + i] += p[base + i - W]; t.g[i * 4 + c] = lut[p[base + i]]; }
+  }
+  return t;
+}
+
+onmessage = async ({ data: cfg }) => {
+  const send = t => postMessage(t, [t.g.buffer, t.sky.buffer, t.skyD.buffer, t.skyH.buffer, t.pick.buffer]);
+  try {
+    const res = await fetch(new URL(`terrain-${cfg.W}.bin${self.location.search}`, self.location.href));
+    if (!res.ok) throw new Error('saved terrain ' + res.status);
+    return send(unpack(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), cfg));
+  } catch (e) { console.warn('Calculating the terrain instead:', String(e)); }
+  try { send(await compute(cfg, m => postMessage(m))); } catch (e) { postMessage({ type: 'error', message: String(e) }); }
 };

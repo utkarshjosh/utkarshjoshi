@@ -5,7 +5,6 @@ draft: false
 description: "TypeScript SDK for implementing gasless payments in Web3 applications"
 image: "images/projects/gasless.png"
 tags: ["Web3", "TypeScript", "Ethereum"]
-github: "https://github.com/utkarshjosh/gasless-payment-sdk"
 blog: "/posts/building-gasless-web3-applications"
 ---
 

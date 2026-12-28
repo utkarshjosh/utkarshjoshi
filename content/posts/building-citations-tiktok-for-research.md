@@ -16,7 +16,6 @@ tags:
     "Research",
   ]
 github: "https://github.com/utkarshjosh/citations"
-demo: "https://citations.utkarshjoshi.com"
 blog: "/posts/building-gasless-web3-applications"
 ---
 
@@ -453,8 +452,8 @@ Want to build something similar? Here's how to get started:
 
 ```bash
 # Clone the repository
-git clone https://github.com/utkarshjosh/brain-scroll
-cd brain-scroll
+git clone https://github.com/utkarshjosh/citations
+cd citations
 
 # Set up environment variables
 cp .env.example .env
@@ -486,4 +485,4 @@ The future of research discovery is here, and it's more engaging than ever.
 
 ---
 
-_Built with ❤️ for the research community. Check out the live demo at [citations.utkarshjoshi.com](https://citations.utkarshjoshi.com) and contribute on [GitHub](https://github.com/utkarshjosh/brain-scroll)._
+_Built with ❤️ for the research community. Contribute on [GitHub](https://github.com/utkarshjosh/citations)._

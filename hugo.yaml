@@ -98,7 +98,7 @@ params:
       url: "https://leetcode.com/u/utkarshjoshi7/"
 
   editPost:
-    URL: "https://github.com/utkarshjosh/utkarshjoshi.com"
+    URL: "https://github.com/utkarshjosh/utkarshjoshi/blob/main/content"
     Text: "Edit Post"
     appendFilePath: true
 

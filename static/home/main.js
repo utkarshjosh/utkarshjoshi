@@ -114,7 +114,12 @@ const stretch = narrow => STRETCH * (narrow ? 1.25 : 1);
 function frame() {
   const w = view.clientWidth, h = view.clientHeight, narrow = w < 700;
   const span = narrow ? 25 : 58, centre = narrow ? 15.5 : 16.5, pxAz = w / span;
-  const pxEl = pxAz * stretch(narrow), horizon = h * (narrow ? .40 : .30);
+  const pxEl = pxAz * stretch(narrow);
+  let horizon = h * (narrow ? .40 : .30);
+  if (T) { // keep the tallest label (its line plus text is about 95 px) below the intro links
+    const intro = $('.intro'), top = Math.max(...T.peaks.map(p => p.el)) * pxEl;
+    horizon = clamp(h - intro.offsetTop - intro.offsetHeight - 95 - top, h * .16, horizon);
+  }
   return { w, h, narrow, pxAz, pxEl, horizon, az: centre - span / 2 + pan };
 }
 const X = (f, az) => (az - f.az) * f.pxAz, Y = (f, el) => f.h - f.horizon - el * f.pxEl;

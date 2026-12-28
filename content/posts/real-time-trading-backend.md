@@ -5,9 +5,7 @@ draft: false
 description: "High-performance Node.js backend for real-time cryptocurrency trading with WebSocket support"
 image: "images/projects/polymarket.jpg"
 tags: ["Node.js", "WebSocket", "Trading", "TypeScript"]
-github: "https://github.com/utkarshjosh/trading-backend"
 demo: "https://demo.trading-backend.com"
-blog: "/posts/building-real-time-trading-systems"
 ---
 
 A high-performance Node.js backend system designed for real-time cryptocurrency trading. Built with scalability and reliability in mind, supporting thousands of concurrent connections and microsecond-level order processing.
