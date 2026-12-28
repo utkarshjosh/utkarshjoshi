@@ -36,12 +36,21 @@ function lookUp() {
 const toward = ({ az, alt }) => [Math.cos(alt * RAD) * Math.sin(az * RAD), Math.cos(alt * RAD) * Math.cos(az * RAD), Math.sin(alt * RAD)];
 let stars = [];
 
+/* ---- Snow by time of year, in km at the middle of each month from January ----
+   Lower: snow lies on about half the days (ERA5-Land snow depth for these slopes, 2016 to 2025, scripts/snow-line.mjs).
+   Upper: the lasting snow line in the next valley west, Satopanth, read off Fig. 3 of doi.org/10.5194/tc-19-5283-2025. */
+const SNOW = [[2.9, 2.75, 2.9, 3.3, 3.7, 4.4, 5, 5.1, 4.9, 4.6, 3.9, 3.4], [5.05, 4.95, 4.75, 4.7, 4.9, 5.2, 5.42, 5.45, 5.3, 5.13, 5.08, 5.06]];
+function snowLines(ms) {
+  const d = new Date(ms + IST), m = d.getUTCMonth() + (d.getUTCDate() - 1) / 30.5 - .5 + 12, i = Math.floor(m);
+  return SNOW.map(line => lerp(line[i % 12], line[(i + 1) % 12], m - i));
+}
+
 /* ---- Shader: relights the terrain, so any hour of the day is one draw call ---- */
 const VS = `#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
 const FS = `#version 300 es
 precision highp float;precision highp sampler2D;
-uniform sampler2D uG,uS,uH0,uH1;uniform float uEye;uniform vec2 uRes;uniform vec4 uMap;uniform vec4 uExt;uniform vec3 uSun;uniform vec3 uMoon;uniform float uAlt,uSunAz,uCut,uDpr,uMoonlight;out vec4 o;
+uniform sampler2D uG,uS,uH0,uH1;uniform float uEye;uniform vec2 uSnow;uniform vec2 uRes;uniform vec4 uMap;uniform vec4 uExt;uniform vec3 uSun;uniform vec3 uMoon;uniform float uAlt,uSunAz,uCut,uDpr,uMoonlight;out vec4 o;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 vec3 skyCol(float az,float el){
@@ -72,9 +81,10 @@ void main(){
   vec4 g=texture(uG,uv);
   vec3 n=vec3(g.xy,sqrt(max(0.02,1.-dot(g.xy,g.xy))));float d=g.z,h=g.w;
   vec2 w=d*vec2(sin(az*.0174533),cos(az*.0174533));float grit=ns(w*3.1+h*2.)*.5+ns(w*11.+h*23.)*.5;
-  // Snow holds on ledges and gentle ground, and lies lower on slopes that face north. Steep faces stay bare rock.
-  float line=4.35-.35*n.y+(grit-.5)*.5;
-  float snow=smoothstep(line,line+.5,h)*smoothstep(.45,.58,n.z+(grit-.5)*.16+smoothstep(5.2,7.,h)*.16);
+  // Patchy from the lower line, complete at the upper one. Gentle and north-facing ground keeps snow longest, cliffs stay bare.
+  float hold=clamp((n.z-.35)/.55,0.,1.),part=(h+.75*n.y+(grit-.5)*.25-uSnow.x)/(uSnow.y-uSnow.x),need=.98-.62*hold+(grit-.5)*.35;
+  float snow=smoothstep(need-.13,need+.13,part)*smoothstep(.45,.58,n.z+(grit-.5)*.16+smoothstep(5.2,7.,h)*.16);
+  snow*=mix(.35,1.,smoothstep(2.9,3.6,h)); // under trees, most of it is hidden
   vec3 forest=mix(vec3(.026,.044,.036),vec3(.050,.066,.048),grit),rock=mix(vec3(.085,.088,.098),vec3(.17,.16,.155),grit);
   vec3 alb=mix(mix(forest,rock,smoothstep(3.1,3.9,h+(grit-.5)*.4)),vec3(.88,.92,.97),snow);
   vec2 leaf=vec2(az*.0174533,el*.0174533)*d;float canopy=mix(.5,ns(leaf*65.)*.55+ns(leaf*150.)*.45,smoothstep(26.,7.,d)*(1.-smoothstep(2.6,3.2,h)));
@@ -117,7 +127,7 @@ function initGL() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  U = Object.fromEntries(['uG', 'uS', 'uRes', 'uMap', 'uExt', 'uSun', 'uAlt', 'uSunAz', 'uCut', 'uDpr', 'uMoon', 'uMoonlight', 'uH0', 'uH1', 'uEye'].map(k => [k, gl.getUniformLocation(pr, k)]));
+  U = Object.fromEntries(['uG', 'uS', 'uRes', 'uMap', 'uExt', 'uSun', 'uAlt', 'uSunAz', 'uCut', 'uDpr', 'uMoon', 'uMoonlight', 'uH0', 'uH1', 'uEye', 'uSnow'].map(k => [k, gl.getUniformLocation(pr, k)]));
   return true;
 }
 function texture(unit, w, h, internal, format, type, data) {
@@ -152,7 +162,7 @@ function draw() {
   const s = above.sun, m = above.moon;
   if (T && gl) {
     gl.viewport(0, 0, glc.width, glc.height);
-    gl.uniform1i(U.uG, 0); gl.uniform1i(U.uS, 1); gl.uniform1i(U.uH0, 2); gl.uniform1i(U.uH1, 3); gl.uniform1f(U.uEye, T.eye.stand / 1000); gl.uniform2f(U.uRes, glc.width, glc.height);
+    gl.uniform1i(U.uG, 0); gl.uniform1i(U.uS, 1); gl.uniform1i(U.uH0, 2); gl.uniform1i(U.uH1, 3); gl.uniform1f(U.uEye, T.eye.stand / 1000); gl.uniform2f(U.uSnow, ...snowLines(above.ms)); gl.uniform2f(U.uRes, glc.width, glc.height);
     gl.uniform4f(U.uMap, f.az, f.pxAz * dpr, f.horizon * dpr, f.pxEl * dpr); gl.uniform4f(U.uExt, CFG.az0, CFG.az1, CFG.el0, CFG.el1);
     gl.uniform3f(U.uSun, ...toward(s)); gl.uniform3f(U.uMoon, ...toward(m)); gl.uniform1f(U.uMoonlight, (1 - smooth(-12, -4, s.alt)) * smooth(-1, 12, m.alt) * m.lit ** 1.6); gl.uniform1f(U.uAlt, s.alt); gl.uniform1f(U.uSunAz, s.az * RAD); gl.uniform1f(U.uCut, cut); gl.uniform1f(U.uDpr, dpr);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
