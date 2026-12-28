@@ -189,6 +189,7 @@ function unpack(buf, cfg) {
 }
 
 onmessage = async ({ data: cfg }) => {
+  postMessage({ type: 'started' });
   const send = t => postMessage(t, [t.g.buffer, t.sky.buffer, t.skyD.buffer, t.skyH.buffer, t.pick.buffer]);
   try {
     const res = await fetch(new URL(`terrain-${cfg.W}.bin`, self.location.href));

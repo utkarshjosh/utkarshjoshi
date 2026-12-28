@@ -259,10 +259,11 @@ $('#load-demo').onclick = () => {
 /* ---- Start ---- */
 const glOK = !flags.has('nogl') && initGL(); if (!glOK) gl = null;
 setTime(425); $('#stretch').textContent = stretch(small).toFixed(1);
-const worker = new Worker(new URL('terrain-worker.js' + new URL(import.meta.url).search, import.meta.url));
-worker.onmessage = ({ data }) => {
+function received({ data }) {
+  clearTimeout(waiting);
+  if (data.type === 'started') return;
   if (data.type === 'progress') { readout.textContent = `Loading the mountains, ${Math.round(data.done / data.total * 100)}%`; return; }
-  if (data.type === 'error') { console.warn(data.message); readout.textContent = 'The elevation data did not load, so there is no view today. Everything below still works.'; return; }
+  if (data.type === 'error') { console.warn(data.message); noView(); return; }
   T = data;
   if (gl) {
     texture(0, CFG.W, CFG.H, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, data.g);
@@ -279,6 +280,16 @@ worker.onmessage = ({ data }) => {
   readout.textContent = REST; glc.classList.add('ready');
   if (!calm.matches) { scrollStory(); solid(); } else stillStory();
   request();
-};
+}
 const t0 = performance.now();
-worker.postMessage(CFG);
+let waiting;
+function noView() { readout.textContent = 'The elevation data did not load, so there is no view today. Everything below still works.'; }
+/* The worker file itself can fail to arrive, which reports nothing useful, so try again before giving up. */
+function start(tries) {
+  const worker = new Worker(new URL('terrain-worker.js' + new URL(import.meta.url).search, import.meta.url));
+  const again = () => { clearTimeout(waiting); worker.terminate(); if (T) return; tries > 1 ? start(tries - 1) : noView(); };
+  worker.onmessage = received; worker.onerror = again;
+  waiting = setTimeout(again, 20000);
+  worker.postMessage(CFG);
+}
+start(3);
