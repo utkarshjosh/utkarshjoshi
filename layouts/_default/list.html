@@ -1,0 +1,10 @@
+{{ define "main" }}
+<header class="page-top"><div class="band">
+  <h1>{{ if eq .RelPermalink "/posts/" }}Field notes{{ else if eq .Kind "term" }}Notes on {{ .Title }}{{ else }}{{ .Title }}{{ end }}</h1>
+  {{ with .Description }}<p class="lede">{{ . }}</p>{{ end }}
+</div>{{ partial "ridge.html" . }}</header>
+<section class="band sheet">
+  {{ partial "note_rows.html" .RegularPages.ByDate.Reverse }}
+  {{ if eq .Kind "term" }}<p class="links"><a href="/posts/">All field notes</a></p>{{ end }}
+</section>
+{{ end }}

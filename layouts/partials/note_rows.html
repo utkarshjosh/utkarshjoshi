@@ -1,0 +1,5 @@
+<ul class="notes">
+{{- range . }}
+  <li><a href="{{ .RelPermalink }}"><span>{{ .Title }}</span><small>{{ .Description | default (.Summary | plainify | truncate 110) }}</small><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2006" }}</time></a></li>
+{{- end }}
+</ul>

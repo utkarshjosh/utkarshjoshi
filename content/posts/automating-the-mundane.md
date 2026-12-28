@@ -2,6 +2,7 @@
 title: "Automating the Mundane: How I Built a Full-Stack Attendance Bot"
 date: 2025-11-26
 draft: false
+description: "A great deal of engineering to avoid pressing one button every morning."
 tags: ["Automation", "NodeJS", "Flutter", "Puppeteer", "Firebase", "Engineering"]
 image: "images/projects/automation-hero-image.png"
 ---

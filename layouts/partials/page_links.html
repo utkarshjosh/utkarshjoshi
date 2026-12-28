@@ -1,0 +1,7 @@
+{{- if or .Params.demo .Params.github (and .Params.blog (eq .Section "projects")) }}
+<p class="links">
+  {{- with .Params.demo }}<a href="{{ . }}">Try it</a>{{ end }}
+  {{- if eq .Section "projects" }}{{ with .Params.blog }}<a href="{{ strings.TrimSuffix "/" . }}/">The full story</a>{{ end }}{{ end }}
+  {{- with .Params.github }}<a href="{{ . }}">Source</a>{{ end }}
+</p>
+{{- end }}

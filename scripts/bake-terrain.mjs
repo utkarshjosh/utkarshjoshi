@@ -28,3 +28,10 @@ await Promise.all([true, false].map(async small => {
   console.log(name, Math.round(file.length / 1024) + ' KB');
 }));
 console.log(tiles.size, 'tiles,', Math.round((await Promise.all(tiles.values())).reduce((n, b) => n + b.byteLength, 0) / 1e6) + ' MB that visitors no longer download');
+
+// The same skyline as a small drawing, used as the lower edge of every inner page's header.
+const { unpack } = new Function(worker + '\nreturn { unpack };')();
+const big = new Function('small', 'return ' + cfgText)(false), raw = zlib.gunzipSync(fs.readFileSync(new URL('terrain-2960.bin', dir)));
+const { sky } = unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), big), N = 420, pts = [];
+for (let i = 0; i <= N; i++) { const el = sky[Math.round(i / N * (big.W - 1))]; pts.push(`${(i / N * 1600).toFixed(1)} ${(150 - (el + .3) * 42).toFixed(1)}`); }
+fs.writeFileSync(new URL('../../layouts/partials/ridge.html', dir), `{{- /* Real skyline from Mukteshwar, made by scripts/bake-terrain.mjs */ -}}\n<svg class="ridge" viewBox="0 0 1600 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 160L${pts.join('L')}L1600 160Z"/></svg>\n`);

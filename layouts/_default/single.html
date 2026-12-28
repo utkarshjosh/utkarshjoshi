@@ -1,0 +1,23 @@
+{{ define "main" }}
+<article>
+<header class="page-top"><div class="band post-top">
+  <h1>{{ .Title }}</h1>
+  {{ with .Description }}<p class="lede">{{ . }}</p>{{ end }}
+  <p class="when"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time><span>{{ .ReadingTime }} minute read</span></p>
+  {{ partial "page_links.html" . }}
+</div>{{ partial "ridge.html" . }}</header>
+<div class="band sheet post">
+  {{- $long := and (gt .WordCount 500) (gt (len (findRE "<li>" .TableOfContents)) 2) }}
+  <aside>{{ if $long }}<details class="toc" open><summary>On this page</summary>{{ .TableOfContents }}</details>{{ end }}</aside>
+  <div class="prose">{{ partial "anchored_headings.html" .Content }}</div>
+</div>
+<div class="band post-end">
+  {{ with .GetTerms "tags" }}<ul class="tags">{{ range . }}<li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>{{ end }}</ul>{{ end }}
+  <nav class="onward" aria-label="More to read">
+    {{ with .NextInSection }}<a href="{{ .RelPermalink }}"><small>Newer</small><span>{{ .Title }}</span></a>{{ end }}
+    {{ with .PrevInSection }}<a href="{{ .RelPermalink }}"><small>Older</small><span>{{ .Title }}</span></a>{{ end }}
+  </nav>
+</div>
+</article>
+{{ end }}
+{{ define "scripts" }}<script src="/home/pages.js?v={{ now.Unix }}" defer></script>{{ end }}

@@ -2,6 +2,7 @@
 title: "Building a Zero-Cost CI/CD Pipeline"
 date: 2025-11-22
 draft: false
+description: "Shipping containers on every push without paying for any of it."
 tags: ["DevOps", "AWS", "Docker", "GitHub Actions", "Cloudflare"]
 ---
 

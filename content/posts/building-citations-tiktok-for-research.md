@@ -16,7 +16,6 @@ tags:
     "Research",
   ]
 github: "https://github.com/utkarshjosh/citations"
-blog: "/posts/building-gasless-web3-applications"
 ---
 
 A deep dive into building **Citations**, a TikTok-style research paper discovery platform that transforms dense academic content into addictive, swipeable experiences using cutting-edge agentic AI workflows.

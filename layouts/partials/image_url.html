@@ -1,0 +1,5 @@
+{{- /* Local path -> hosted copy at a sensible width. Input: dict "src" "w" */ -}}
+{{- $src := .src -}}
+{{- with index hugo.Data.image_map (strings.TrimPrefix "/" $src) }}{{ $src = . }}{{ end -}}
+{{- if strings.Contains $src "ik.imagekit.io" }}{{ $src = printf "%s?tr=w-%d" $src .w }}{{ else if not (strings.HasPrefix $src "http") }}{{ $src = relURL $src }}{{ end -}}
+{{- return $src -}}

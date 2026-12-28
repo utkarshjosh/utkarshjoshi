@@ -1,19 +1,26 @@
-<!DOCTYPE html>
-<html lang="{{ site.Language }}" dir="{{ .Language.LanguageDirection | default " auto" }}">
-
+<!doctype html>
+<html lang="en">
 <head>
-    {{- partial "head.html" . }}
+{{ partial "site_head.html" . }}
 </head>
-
-<body class="
-{{- if (or (ne .Kind `page` ) (eq .Layout `archives`) (eq .Layout `search`)) -}}
-{{- print " list" -}} {{- end -}} {{- if eq site.Params.defaultTheme `dark` -}} {{- print " dark" }} {{- end -}} {{-
-    print " section-" .Section }} " id=" top">
-    {{- partialCached "header.html" . .Page -}}
-    <main class="main">
-        {{- block "main" . }}{{ end }}
-    </main>
-    {{ partialCached "footer.html" . .Layout .Kind (.Param "hideFooter") (.Param "ShowCodeCopyButtons") -}}
+<body class="inner">
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar solid on-dark">
+  <a class="bar-name" href="/">Utkarsh Joshi</a>
+  <nav aria-label="Main">
+    {{- $here := .RelPermalink }}
+    {{- range slice (dict "u" "/projects/" "n" "Work") (dict "u" "/posts/" "n" "Field notes") (dict "u" "/about/" "n" "About") }}
+    <a href="{{ .u }}"{{ if hasPrefix $here .u }} aria-current="{{ if eq $here .u }}page{{ else }}true{{ end }}"{{ end }}>{{ .n }}</a>
+    {{- end }}
+  </nav>
+</header>
+<main id="content">
+{{- block "main" . }}{{ end }}
+</main>
+<footer class="dark"><div class="band foot-line">
+  <p class="links"><a href="/">Home</a><a href="/projects/">Work</a><a href="/posts/">Field notes</a><a href="/about/">About</a></p>
+  <p class="links"><a href="https://linkedin.com/in/utkarshwithknack">LinkedIn</a><a href="https://github.com/utkarshjosh">GitHub</a><a href="https://x.com/Utkajoshi">X</a>{{ with site.Home.OutputFormats.Get "RSS" }}<a href="{{ .RelPermalink }}">RSS</a>{{ end }}</p>
+</div></footer>
+{{- block "scripts" . }}{{ end }}
 </body>
-
 </html>

@@ -1,0 +1,25 @@
+{{- /* Shared <head> for the inner pages. The homepage has its own in layouts/index.html. */ -}}
+{{- $v := now.Unix -}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="{{ if eq .Kind "404" }}noindex{{ else }}index, follow{{ end }}">
+<title>{{ with .Title }}{{ . }} | {{ end }}{{ site.Title }}</title>
+<meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ if .IsPage }}{{ .Summary | plainify | truncate 160 }}{{ else }}{{ site.Params.description }}{{ end }}{{ end }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<link rel="icon" href="/images/favicon.ico">
+<meta name="theme-color" content="#121314">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,300..700&family=Sometype+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/home/style.css?v={{ $v }}">
+<link rel="stylesheet" href="/home/pages.css?v={{ $v }}">
+{{- range .AlternativeOutputFormats }}
+<link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}">
+{{- end }}
+{{- with site.Params.analytics.google }}{{ if and .enabled .id }}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ .id }}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config",{{ .id }})</script>
+{{- end }}{{ end }}
+{{ partial "templates/opengraph.html" . }}
+{{ partial "templates/twitter_cards.html" . }}
+{{ partial "templates/schema_json.html" . }}

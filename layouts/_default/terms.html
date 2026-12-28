@@ -1,0 +1,6 @@
+{{ define "main" }}
+<header class="page-top"><div class="band"><h1>{{ .Title }}</h1></div>{{ partial "ridge.html" . }}</header>
+<section class="band sheet"><ul class="tags big">
+  {{- range .Data.Terms.Alphabetical }}<li><a href="{{ .Page.RelPermalink }}">{{ .Page.LinkTitle }}</a> <small>{{ .Count }}</small></li>{{ end }}
+</ul></section>
+{{ end }}
