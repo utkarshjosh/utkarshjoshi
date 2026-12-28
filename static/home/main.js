@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s), RAD = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const flags = new URLSearchParams(location.search); // ?still and ?nogl preview the fallbacks
+const flags = new URLSearchParams(location.search); // ?still, ?nogl and ?noair preview the fallbacks
 const calm = flags.has('still') ? { matches: true } : matchMedia('(prefers-reduced-motion: reduce)');
 const small = innerWidth < 700;
 
@@ -20,26 +20,28 @@ const CFG = {
 };
 const STRETCH = 2.6;
 const view = $('.view'), glc = $('#gl'), ink = $('#ink'), readout = $('#readout');
-let T = null, minutes = 425, cut = 0, pan = 0, panTo = 0, visible = true, queued = false, chosen = null;
+let T = null, minutes = 0, cut = 0, pan = 0, panTo = 0, visible = true, queued = false, chosen = null;
 
-/* ---- Sun position for a clock time in India today ---- */
-function sun(min) {
-  const now = new Date(), start = Date.UTC(now.getUTCFullYear(), 0, 0);
-  const day = Math.floor((now - start) / 864e5), g = 2 * Math.PI / 365 * (day - 1 + (min / 60 - 12) / 24);
-  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
-  const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g);
-  const ha = ((min + eq + 4 * CFG.lon - 330) / 4 - 180) * RAD, la = CFG.lat * RAD;
-  const alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha));
-  const az = Math.atan2(-Math.sin(ha) * Math.cos(dec), Math.sin(dec) * Math.cos(la) - Math.cos(dec) * Math.sin(la) * Math.cos(ha));
-  return { alt: alt / RAD, az, v: [Math.cos(alt) * Math.sin(az), Math.cos(alt) * Math.cos(az), Math.sin(alt)] };
+/* ---- The sky over Mukteshwar: a clock time today, or the moment the page is read ---- */
+const sky = await import(new URL('sky.js' + new URL(import.meta.url).search, import.meta.url));
+const IST = 330 * 6e4, DAY = 864e5;
+const clockNow = () => flags.has('at') ? Date.parse(flags.get('at') + '+05:30') : Date.now(); // ?at=2027-01-22T21:30 previews another moment
+const today = () => Math.floor((clockNow() + IST) / DAY) * DAY - IST;
+const moment = () => today() + minutes * 6e4;
+let above = null;
+function lookUp() {
+  const ms = moment(), s = sky.sun(ms, CFG), m = sky.moon(ms, CFG);
+  above = { ms, sun: s, moon: m, stars: s.alt < -5 ? stars.map(([ra, dec, mag, bv, name]) => { const p = sky.star(ra, dec, ms, CFG); return { az: p.az > 180 ? p.az - 360 : p.az, el: sky.lifted(p.alt), mag, bv, name }; }).filter(p => p.el > -.5 && p.el < 40 && p.az > CFG.az0 && p.az < CFG.az1) : [] };
 }
+const toward = ({ az, alt }) => [Math.cos(alt * RAD) * Math.sin(az * RAD), Math.cos(alt * RAD) * Math.cos(az * RAD), Math.sin(alt * RAD)];
+let stars = [];
 
 /* ---- Shader: relights the terrain, so any hour of the day is one draw call ---- */
 const VS = `#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
 const FS = `#version 300 es
 precision highp float;precision highp sampler2D;
-uniform sampler2D uG,uS;uniform vec2 uRes;uniform vec4 uMap;uniform vec4 uExt;uniform vec3 uSun;uniform float uAlt,uSunAz,uCut,uDpr;out vec4 o;
+uniform sampler2D uG,uS;uniform vec2 uRes;uniform vec4 uMap;uniform vec4 uExt;uniform vec3 uSun;uniform vec3 uMoon;uniform float uAlt,uSunAz,uCut,uDpr,uMoonlight;out vec4 o;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 vec3 skyCol(float az,float el){
@@ -58,8 +60,7 @@ void main(){
   float ridge=texture(uS,vec2(uv.x,.5)).r;
   vec3 sky=skyCol(az*.0174533,max(el,0.));
   float night=1.-smoothstep(-13.,-5.,uAlt);
-  vec2 sc=floor(px/(2.2*uDpr));float s=h2(sc);
-  sky+=night*step(.9988,s)*h2(sc+7.)*vec3(.75,.85,1.)*smoothstep(1.,6.,el);
+  sky+=uMoonlight*vec3(.012,.016,.024);
   vec4 g=texture(uG,uv);
   vec3 n=vec3(g.xy,sqrt(max(0.02,1.-dot(g.xy,g.xy))));float d=g.z,h=g.w;
   vec2 w=d*vec2(sin(az*.0174533),cos(az*.0174533));float grit=ns(w*3.1+h*2.)*.55+ns(w*8.3+h*9.)*.45;grit=mix(.5,grit,smoothstep(3.,16.,d));
@@ -72,6 +73,7 @@ void main(){
   float day=smoothstep(-1.,14.,uAlt);
   vec3 amb=mix(vec3(.030,.034,.046),vec3(.26,.30,.35),day)*(.55+.45*n.z);
   vec3 c=alb*(warm*lam*seen*mix(2.3,1.45,day)+amb);
+  c+=alb*(night*vec3(.014,.017,.024)+uMoonlight*max(dot(n,uMoon),0.)*vec3(.17,.20,.26));
   vec3 air=skyCol(az*.0174533,.2);
   float thick=1.-exp(-d*mix(.016,.0052,smoothstep(1.,6.,h)));
   c=mix(c,air*mix(.62,.86,day),thick*mix(.86,1.,day));
@@ -99,7 +101,7 @@ function initGL() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  U = Object.fromEntries(['uG', 'uS', 'uRes', 'uMap', 'uExt', 'uSun', 'uAlt', 'uSunAz', 'uCut', 'uDpr'].map(k => [k, gl.getUniformLocation(pr, k)]));
+  U = Object.fromEntries(['uG', 'uS', 'uRes', 'uMap', 'uExt', 'uSun', 'uAlt', 'uSunAz', 'uCut', 'uDpr', 'uMoon', 'uMoonlight'].map(k => [k, gl.getUniformLocation(pr, k)]));
   return true;
 }
 function texture(unit, w, h, internal, format, type, data) {
@@ -130,18 +132,35 @@ function draw() {
   pan += (panTo - pan) * .07;
   const f = frame(), dpr = Math.min(devicePixelRatio || 1, 2);
   for (const c of [glc, ink]) if (c.width !== Math.round(f.w * dpr) || c.height !== Math.round(f.h * dpr)) { c.width = Math.round(f.w * dpr); c.height = Math.round(f.h * dpr); }
-  const s = sun(minutes);
+  if (!above || above.ms !== moment()) lookUp();
+  const s = above.sun, m = above.moon;
   if (T && gl) {
     gl.viewport(0, 0, glc.width, glc.height);
     gl.uniform1i(U.uG, 0); gl.uniform1i(U.uS, 1); gl.uniform2f(U.uRes, glc.width, glc.height);
     gl.uniform4f(U.uMap, f.az, f.pxAz * dpr, f.horizon * dpr, f.pxEl * dpr); gl.uniform4f(U.uExt, CFG.az0, CFG.az1, CFG.el0, CFG.el1);
-    gl.uniform3f(U.uSun, ...s.v); gl.uniform1f(U.uAlt, s.alt); gl.uniform1f(U.uSunAz, s.az); gl.uniform1f(U.uCut, cut); gl.uniform1f(U.uDpr, dpr);
+    gl.uniform3f(U.uSun, ...toward(s)); gl.uniform3f(U.uMoon, ...toward(m)); gl.uniform1f(U.uMoonlight, (1 - smooth(-12, -4, s.alt)) * smooth(-1, 12, m.alt) * m.lit ** 1.6); gl.uniform1f(U.uAlt, s.alt); gl.uniform1f(U.uSunAz, s.az * RAD); gl.uniform1f(U.uCut, cut); gl.uniform1f(U.uDpr, dpr);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   drawInk(f, dpr); placePeaks(f);
   if (Math.abs(panTo - pan) > .004) request();
 }
 function request() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
+
+/* Real stars down to the faintest a good eye can see, thinned by the air near the horizon. */
+const skylineAt = az => T.sky[clamp(Math.round((az - CFG.az0) / (CFG.az1 - CFG.az0) * CFG.W), 0, CFG.W - 1)];
+function drawStars(c, f) {
+  const a = (1 - smooth(-14, -6, above.sun.alt)) * (1 - smooth(.1, .3, cut));
+  if (a <= 0) return;
+  const dim = 1 - .5 * above.moon.lit * smooth(-1, 15, above.moon.alt);
+  for (const s of above.stars) {
+    if (s.el < skylineAt(s.az) + .06) continue;
+    const seen = s.mag + 1.3 / (s.el + 1.2), size = clamp(2.3 - .26 * seen, .7, 3);
+    c.globalAlpha = a * dim * clamp(1.3 - .13 * seen, .3, 1);
+    c.fillStyle = s.bv > 1.2 ? '#FFD9B0' : s.bv > .6 ? '#FFF1DC' : '#DDE8FF';
+    c.beginPath(); c.arc(X(f, s.az), Y(f, s.el), size, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+}
 
 /* ---- The skyline becomes a cross-section ---- */
 function profileXY(f, i) {
@@ -151,11 +170,12 @@ function profileXY(f, i) {
 function drawInk(f, dpr) {
   const c = ink.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, f.w, f.h);
   if (!T) return;
+  if (gl) drawStars(c, f);
   const flat = !gl, k = smooth(.42, .82, cut), show = flat ? 1 : smooth(.3, .45, cut);
   if (!show) { marks(f, 0); return; }
   const N = T.prof.length; c.beginPath();
   for (let i = 0; i < N; i++) {
-    const az = f.az + i / (N - 1) * f.w / f.pxAz, el = T.sky[clamp(Math.round((az - CFG.az0) / (CFG.az1 - CFG.az0) * CFG.W), 0, CFG.W - 1)];
+    const az = f.az + i / (N - 1) * f.w / f.pxAz, el = skylineAt(az);
     const [px, py] = profileXY(f, i), x = lerp(i / (N - 1) * f.w, px, k), y = lerp(Y(f, el), py, k);
     i ? c.lineTo(x, y) : c.moveTo(x, y);
   }
@@ -175,13 +195,13 @@ function marks(f, a) {
 /* ---- Peaks ---- */
 const metres = v => Math.round(v).toLocaleString('en-IN') + ' m', km = v => (v / 1000).toFixed(v < 1e4 ? 1 : 0) + ' km';
 const compass = b => (((b % 360) + 360) % 360).toFixed(1) + '°';
-const REST = small ? 'Tap a peak or a hillside to identify it.' : 'Point at any hillside to identify it.';
+const rest = () => `${small ? 'Tap' : 'Point at'} any ${gl && above.sun.alt < -9 ? 'hillside or star' : 'hillside'} to identify it.`;
 let peakEls = [];
 function addPeaks() {
   const box = $('.peaks');
   peakEls = T.peaks.filter(p => p.visible).map(p => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = p.name; b.style.setProperty('--stem', p.stem + 'px'); b.setAttribute('aria-pressed', 'false');
-    const tell = () => { readout.textContent = `${p.name}, ${metres(p.height)}. ${km(p.dist)} away, bearing ${compass(p.brg)}.`; };
+    const tell = () => { readout.textContent = `${p.name}, ${metres(p.height)}. ${km(p.dist)} away, bearing ${compass(p.brg)}.${airAt(p.name)}`; };
     b.onpointerenter = tell; b.onfocus = tell;
     b.onclick = () => { chosen = p; peakEls.forEach(q => q.b.setAttribute('aria-pressed', q.p === p)); tell(); };
     box.append(b); return { p, b };
@@ -202,20 +222,65 @@ function identify(e) {
   if (e.target.closest('button,a,input,.deck>*')) return;
   const c = clamp(Math.floor((az - CFG.az0) / (CFG.az1 - CFG.az0) * T.pw), 0, T.pw - 1), q = Math.floor((el - CFG.el0) / (CFG.el1 - CFG.el0) * T.ph);
   const k = (q * T.pw + c) * 2, d = q >= 0 && q < T.ph ? T.pick[k] : 0;
-  readout.textContent = d ? `That slope is ${km(d)} away and ${metres(T.pick[k + 1])} high, bearing ${compass(az)}.` : REST;
+  if (!d && gl) {
+    const s = above.sun.alt < -9 && above.stars.filter(s => s.name && s.el > skylineAt(s.az)).map(s => [Math.hypot(X(f, s.az) - x, Y(f, s.el) - y), s]).sort((a, b) => a[0] - b[0])[0];
+    if (s && s[0] < 22) { const [n, c] = s[1].name.split('|'); readout.textContent = `${n.length < 3 ? GREEK[n] ?? n : n}, a star in ${WHERE[c] ?? c}, magnitude ${s[1].mag.toFixed(1)}.`; return; }
+  }
+  readout.textContent = d ? `That slope is ${km(d)} away and ${metres(T.pick[k + 1])} high, bearing ${compass(az)}.` : rest();
 }
 view.addEventListener('pointermove', identify); view.addEventListener('pointerdown', identify);
-view.addEventListener('pointerleave', () => { panTo = 0; readout.textContent = T ? REST : readout.textContent; request(); });
+view.addEventListener('pointerleave', () => { panTo = 0; readout.textContent = T ? rest() : readout.textContent; request(); });
 
 /* ---- Clock ---- */
 const slider = $('#time'), clock = $('#clock');
 function setTime(m, fromSlider) {
   minutes = m; const t = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
-  clock.textContent = t; slider.setAttribute('aria-valuetext', t); if (!fromSlider) slider.value = m; request();
+  clock.textContent = t; slider.setAttribute('aria-valuetext', t); if (!fromSlider) slider.value = m;
+  lookUp(); tellSky(); request();
 }
-let touched = false;
-slider.oninput = () => { touched = true; setTime(+slider.value, true); };
-$('#now').onclick = () => { touched = true; const d = new Date(Date.now() + 330 * 6e4); slider.min = 0; slider.max = 1439; setTime(d.getUTCHours() * 60 + d.getUTCMinutes()); };
+/* The page opens at the real time there and keeps up with it until the slider is moved. */
+let live = true;
+const setLive = on => { live = on; $('#now').hidden = on; $('#when').textContent = on ? 'Time there now' : 'Time there'; };
+const catchUp = () => { if (live) { const d = Math.floor((clockNow() - today()) / 6e4); if (d !== minutes || !above) setTime(d); } };
+slider.oninput = () => { setLive(false); setTime(+slider.value, true); };
+setInterval(catchUp, 5000);
+
+/* ---- What is up there, in words ---- */
+const GREEK = { α: 'Alpha', β: 'Beta', γ: 'Gamma', δ: 'Delta', ε: 'Epsilon', ζ: 'Zeta', η: 'Eta', θ: 'Theta', ι: 'Iota', κ: 'Kappa', λ: 'Lambda', μ: 'Mu', ν: 'Nu', ξ: 'Xi', ο: 'Omicron', π: 'Pi', ρ: 'Rho', σ: 'Sigma', τ: 'Tau', υ: 'Upsilon', φ: 'Phi', χ: 'Chi', ψ: 'Psi', ω: 'Omega' };
+const WHERE = { And: 'Andromeda', Aur: 'Auriga', Boo: 'Boötes', Cam: 'Camelopardalis', Cas: 'Cassiopeia', Cep: 'Cepheus', CVn: 'Canes Venatici', Com: 'Coma Berenices', CrB: 'Corona Borealis', Cyg: 'Cygnus', Dra: 'Draco', Gem: 'Gemini', Her: 'Hercules', Lac: 'Lacerta', Leo: 'Leo', LMi: 'Leo Minor', Lyn: 'Lynx', Lyr: 'Lyra', Peg: 'Pegasus', Per: 'Perseus', Tau: 'Taurus', Tri: 'Triangulum', UMa: 'Ursa Major', UMi: 'Ursa Minor', Vul: 'Vulpecula' };
+const side = az => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(az / 45) % 8];
+const hhmm = ms => new Date(ms + IST + 3e4).toISOString().slice(11, 16);
+function tellSky() {
+  const { sun: s, moon: m } = above, t = sky.sunTimes(today(), CFG), up = above.ms > t.rise && above.ms < t.set;
+  const phase = m.lit < .02 ? 'new' : m.lit > .98 ? 'full' : `${Math.round(m.lit * 100)}% lit`;
+  $('#sun').textContent = (up ? `Sun ${Math.max(0, Math.round(s.alt))}° up in the ${side(s.az)}.` : `Sun ${Math.max(1, Math.round(-s.alt))}° below the horizon.`) + ` Sunrise ${hhmm(t.rise)}, sunset ${hhmm(t.set)}. ` + (m.alt > 0 ? `Moon ${Math.round(m.alt)}° up in the ${side(m.az)}, ${phase}.` : up ? '' : 'Moon not up.');
+  if (/ to identify it\.$|, a star in /.test(readout.textContent)) readout.textContent = rest();
+  tellAir();
+}
+
+/* ---- Weather: hourly model values for the peaks and the viewpoint. The page is complete without it. ---- */
+let air = null;
+const POINTS = [{ name: 'here', lat: CFG.lat, lon: CFG.lon, height: 2349 }, ...CFG.peaks];
+function hourAt(name) {
+  const h = air?.[POINTS.findIndex(p => p.name === name)]?.hourly, i = h ? h.time.indexOf(Math.floor((above.ms + IST) / 36e5) * 3600 - IST / 1e3) : -1;
+  return i < 0 || h.temperature_2m[i] == null ? null : { temp: Math.round(h.temperature_2m[i]), cloud: Math.round(h.cloud_cover[i]), wind: Math.round(h.wind_speed_10m[i]) };
+}
+const degrees = t => (t < 0 ? '−' : '') + Math.abs(t) + ' °C';
+const airAt = name => { const a = hourAt(name); return a ? ` About ${degrees(a.temp)} up there, wind ${a.wind} km/h.` : ''; };
+function tellAir() {
+  const top = hourAt('Nanda Devi'), here = hourAt('here'); $('#air').hidden = !top || !here;
+  if (!top || !here) return;
+  $('#air span').textContent = `Nanda Devi ${degrees(top.temp)}, wind ${top.wind} km/h, ${top.cloud}% cloud. Viewpoint ${degrees(here.temp)}, ${here.cloud}% cloud.` + (Math.max(top.cloud, here.cloud) >= 70 ? ' Cloud may hide the peaks, so this is drawn clear.' : '');
+}
+async function fetchAir() {
+  const q = k => POINTS.map(p => p[k]).join(',');
+  try {
+    const r = await fetch(`${flags.has('noair') ? 'https://localhost:1' : 'https://api.open-meteo.com'}/v1/forecast?latitude=${q('lat')}&longitude=${q('lon')}&elevation=${q('height')}&hourly=temperature_2m,cloud_cover,wind_speed_10m&timezone=Asia%2FKolkata&timeformat=unixtime&forecast_days=1`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return;
+    air = await r.json(); tellAir();
+  } catch { /* no weather today */ }
+}
+$('#now').onclick = () => { setLive(true); catchUp(); slider.focus(); };
 
 /* ---- Scroll ---- */
 function scrollStory() {
@@ -229,7 +294,6 @@ function scrollStory() {
       const a = 1 - smooth(.1, .24, s.progress), b = smooth(.6, .76, s.progress);
       for (const el of [intro, deck]) { el.style.opacity = a; el.style.visibility = a < .02 ? 'hidden' : 'visible'; }
       copy.style.opacity = b; copy.style.visibility = b < .02 ? 'hidden' : 'visible';
-      if (!touched) setTime(425 + smooth(0, .3, s.progress) * 45);
       request();
     },
   });
@@ -258,7 +322,9 @@ $('#load-demo').onclick = () => {
 
 /* ---- Start ---- */
 const glOK = !flags.has('nogl') && initGL(); if (!glOK) gl = null;
-setTime(425); $('#stretch').textContent = stretch(small).toFixed(1);
+catchUp();
+fetch(new URL('stars.json' + new URL(import.meta.url).search, import.meta.url)).then(r => r.json()).then(s => { stars = s; lookUp(); request(); }).catch(() => {});
+$('#stretch').textContent = stretch(small).toFixed(1);
 function received({ data }) {
   clearTimeout(waiting);
   if (data.type === 'started') return;
@@ -277,9 +343,9 @@ function received({ data }) {
   markEls = [[0, 'You are here', metres(data.eye.h), 14, 0], [low, 'Lowest valley', metres(pr[low][1]), -62, -50], [summit, far.name, `${metres(far.height)}, ${km(far.dist)} away`, 14, -72]].map(([i, n, t, dy, shift]) => {
     const el = document.createElement('span'); el.innerHTML = `<b>${n}</b>${t}`; markBox.append(el); return { el, i, dy, shift };
   });
-  readout.textContent = REST; glc.classList.add('ready');
+  readout.textContent = rest(); glc.classList.add('ready');
   if (!calm.matches) { scrollStory(); solid(); } else stillStory();
-  request();
+  request(); fetchAir(); setInterval(fetchAir, 36e5);
 }
 const t0 = performance.now();
 let waiting;

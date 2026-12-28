@@ -52,11 +52,15 @@
       </div>
       <div class="cut-marks" aria-hidden="true"></div>
       <div class="deck">
-        <p id="readout" class="readout" aria-live="polite">Loading the mountains</p>
+        <div class="report">
+          <p id="readout" class="readout" aria-live="polite">Loading the mountains</p>
+          <p id="sun"></p>
+          <p id="air" hidden><span></span> <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a></p>
+        </div>
         <div class="clock">
-          <label for="time">Time of day <output id="clock" for="time">06:50</output></label>
-          <input id="time" type="range" min="300" max="1200" step="1" value="425" aria-valuetext="07:05">
-          <button id="now" type="button">Use the time there now</button>
+          <label for="time"><span id="when">Time there now</span> <output id="clock" for="time"></output></label>
+          <input id="time" type="range" min="0" max="1439" step="1" value="425">
+          <button id="now" type="button" hidden>Back to now</button>
         </div>
       </div>
     </div>
@@ -178,7 +182,7 @@
     <h2>Say hello</h2>
     <p class="now">Right now I’m teaching a relay to be careful with a water pump, and getting Still out of beta.</p>
     <p class="links"><a href="https://linkedin.com/in/utkarshwithknack">LinkedIn</a><a href="https://github.com/utkarshjosh">GitHub</a><a href="https://x.com/Utkajoshi">X</a></p>
-    <p class="credit">The view at the top is calculated, not photographed: public elevation data, seen from near Mukteshwar in Uttarakhand, lit by the sun’s real position. Heights are stretched <span id="stretch">2.6</span> times so the peaks read on a screen. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation data credits</a></p>
+    <p class="credit">The view at the top is calculated, not photographed: public elevation data, seen from near Mukteshwar in Uttarakhand, lit by the sun and moon where they really are, with the real stars at night. Weather is a forecast model’s hourly estimate, not a station on the summit. Heights are stretched <span id="stretch">2.6</span> times so the peaks read on a screen. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation data credits</a>. Weather: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Stars: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>.</p>
   </div>
 </div></footer>
 <noscript><style>.deck,.demo{display:none}</style></noscript>
