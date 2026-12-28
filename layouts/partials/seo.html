@@ -1,0 +1,45 @@
+{{- /* Everything search engines and link previews read. LinkedIn, Facebook, Slack, WhatsApp and Instagram messages use og:, X uses twitter:. */ -}}
+{{- $t := partial "seo_text.html" . -}}
+{{- $thin := or (eq .Kind "404") (eq .Kind "taxonomy") (and (eq .Kind "term") (lt (len .Pages) 3)) -}}
+{{- $card := absURL (index site.Params.images 0) -}}
+{{- $alt := "Utkarsh Joshi, AI engineer, beside the Himalayan skyline seen from Mukteshwar" -}}
+<title>{{ $t.title }}</title>
+<meta name="description" content="{{ $t.description }}">
+<meta name="author" content="{{ site.Params.author }}">
+<meta name="robots" content="{{ if $thin }}noindex, follow{{ else }}index, follow, max-image-preview:large{{ end }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<meta property="og:type" content="{{ if and .IsPage (eq .Section "posts") }}article{{ else }}website{{ end }}">
+<meta property="og:site_name" content="{{ site.Title }}">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:title" content="{{ $t.share }}">
+<meta property="og:description" content="{{ $t.description }}">
+<meta property="og:image" content="{{ $card }}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ $alt }}">
+<meta property="og:image" content="{{ absURL "images/headshot-square.jpg" }}">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Portrait of Utkarsh Joshi">
+{{- if and .IsPage (eq .Section "posts") }}
+<meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
+<meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">
+{{- range .GetTerms "tags" }}
+<meta property="article:tag" content="{{ .LinkTitle }}">
+{{- end }}
+<meta name="twitter:label1" content="Reading time">
+<meta name="twitter:data1" content="{{ .ReadingTime }} minutes">
+{{- end }}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@Utkajoshi">
+<meta name="twitter:creator" content="@Utkajoshi">
+<meta name="twitter:title" content="{{ $t.share }}">
+<meta name="twitter:description" content="{{ $t.description }}">
+<meta name="twitter:image" content="{{ $card }}">
+<meta name="twitter:image:alt" content="{{ $alt }}">
+{{ partial "templates/schema_json.html" . }}
+{{- if .IsHome }}
+<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "WebSite" "name" site.Title "url" .Permalink "publisher" (dict "@id" (printf "%s#person" .Permalink)) | jsonify | safeJS }}</script>
+{{- end }}

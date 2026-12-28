@@ -8,7 +8,6 @@ categories: ["Development", "Web3"]
 author: "Utkarsh Joshi"
 ---
 
-# Building Gasless Web3 Applications: A Developer's Guide
 
 In the rapidly evolving landscape of Web3 development, one of the biggest challenges we face is the user experience around gas fees. As a backend developer who has worked extensively with Web3 applications, I've found that implementing gasless transactions can significantly improve user adoption and experience. In this post, I'll share my insights and practical approaches to building gasless Web3 applications.
 

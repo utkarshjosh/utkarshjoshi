@@ -15,6 +15,16 @@ mainsections: ["posts", "projects"]
 minify:
   disableXML: true
   minifyOutput: true
+  tdewolff:
+    html:
+      keepQuotes: true # some link checkers cannot read tags without quotes
+
+# Tag, category and series pages stay out of the sitemap
+cascade:
+  - target: { kind: term }
+    sitemap: { disable: true }
+  - target: { kind: taxonomy }
+    sitemap: { disable: true }
 
 pagination:
   disableAliases: false
@@ -48,7 +58,7 @@ outputs:
 
 params:
   env: production
-  description: "Utkarsh Joshi is an AI engineer who builds agents, backends and the occasional water tank sensor."
+  description: "Utkarsh Joshi is an AI engineer at Xebia, building agents, data systems, backends and the occasional water tank sensor. See the projects and field notes."
   author: Utkarsh Joshi
 
   # Assets configuration

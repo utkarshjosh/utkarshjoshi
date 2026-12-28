@@ -1,0 +1,23 @@
+{{- /* Title and description for search results and shared links. Returns dict "title" "share" "description". */ -}}
+{{- $me := site.Title -}}
+{{- $share := .Params.seoTitle | default .Title | default $me | plainify | htmlUnescape -}}
+{{- $title := printf "%s | %s" $share $me -}}
+{{- $about := .Description -}}
+{{- if .IsHome -}}
+  {{- $share = printf "%s, AI engineer building agents and backends" $me }}{{ $title = $share -}}
+{{- else if .Params.seoTitle -}}
+  {{- $title = $share -}}
+{{- else if and .IsPage (eq .Section "projects") -}}
+  {{- $title = printf "%s, a project by %s" $share $me -}}
+  {{- with .Params.tags }}{{ $about = printf "%s. A project by %s, made with %s." (strings.TrimSuffix "." $about) $me (delimit (first 3 .) ", " " and ") }}{{ end -}}
+{{- else if eq .Kind "term" -}}
+  {{- $share = printf "Field notes and projects on %s" .Title -}}
+  {{- $title = printf "%s | %s" $share $me -}}
+  {{- $about = printf "Everything %s has written or built involving %s." $me .Title -}}
+{{- else if eq .Kind "taxonomy" -}}
+  {{- $about = printf "Browse the work and field notes of %s by %s." $me (lower .Title) -}}
+{{- else if gt (len $title) 70 -}}
+  {{- $title = $share -}}
+{{- end -}}
+{{- if not $about }}{{ if .IsPage }}{{ $about = .Summary | plainify | htmlUnescape | truncate 160 }}{{ else }}{{ $about = site.Params.description }}{{ end }}{{ end -}}
+{{- return dict "title" $title "share" $share "description" $about -}}

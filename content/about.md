@@ -1,5 +1,6 @@
 ---
 title: "About Me"
+seoTitle: "About Utkarsh Joshi, AI engineer at Xebia"
 date: 2024-03-20
 draft: false
 layout: "about"
