@@ -71,13 +71,13 @@ params:
   ShowAllPagesInArchive: true
   ShowPageNums: true
   ShowToc: true
-  images: ["images/utkarshjoshi.png"]
+  images: ["images/share-card.jpg"]
 
   profileMode:
     enabled: true
     title: Utkarsh Joshi
     subtitle: "Software Engineer | Web3 & AI Enthusiast"
-    imageUrl: "images/utkarshjoshi.png"
+    imageUrl: "images/headshot-square.jpg"
     imageTitle: Utkarsh Joshi
     buttons:
       - name: Projects
