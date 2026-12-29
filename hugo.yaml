@@ -58,7 +58,7 @@ outputs:
 
 params:
   env: production
-  description: "Utkarsh Joshi is an AI engineer at Xebia, building agents, data systems, backends and the occasional water tank sensor. See the projects and field notes."
+  description: "Utkarsh Joshi is a software engineer at Xebia working on AI agents, data systems and backends. He also builds hardware. See his projects and field notes."
   author: Utkarsh Joshi
 
   # Assets configuration
@@ -81,7 +81,7 @@ params:
   ShowAllPagesInArchive: true
   ShowPageNums: true
   ShowToc: true
-  images: ["images/share-card.jpg?v=2"]
+  images: ["images/share-card.jpg?v=3"]
 
   profileMode:
     enabled: true

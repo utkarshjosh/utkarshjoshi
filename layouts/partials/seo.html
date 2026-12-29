@@ -2,7 +2,7 @@
 {{- $t := partial "seo_text.html" . -}}
 {{- $thin := or (eq .Kind "404") (eq .Kind "taxonomy") (and (eq .Kind "term") (lt (len .Pages) 3)) -}}
 {{- $card := absURL (index site.Params.images 0) -}}
-{{- $alt := "Utkarsh Joshi, AI engineer, beside the Himalayan skyline seen from Mukteshwar" -}}
+{{- $alt := "Utkarsh Joshi, software engineer, beside the Himalayan skyline seen from Mukteshwar" -}}
 <title>{{ $t.title }}</title>
 <meta name="description" content="{{ $t.description }}">
 <meta name="author" content="{{ site.Params.author }}">

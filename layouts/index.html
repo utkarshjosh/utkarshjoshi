@@ -38,13 +38,13 @@
       <canvas id="ink" aria-hidden="true"></canvas>
       <div class="intro">
         <h1>Utkarsh Joshi</h1>
-        <p class="role">AI engineer. I like knowing what happens after you click the button.</p>
+        <p class="role">Software engineer working on AI systems, backends and hardware.</p>
         <p class="links"><a href="#work">See the work</a><a href="https://github.com/utkarshjosh">GitHub</a><a href="https://linkedin.com/in/utkarshwithknack">LinkedIn</a></p>
       </div>
       <div class="peaks" role="group" aria-label="Peaks in view"></div>
       <div class="cut-copy">
         <h2>From Mukteshwar it looks like a wall.</h2>
-        <p>Cut it open and you find what the view leaves out: valleys, foothills, and a very long way to go. I look at software, bicycles and dashcams the same way.</p>
+        <p>From the side you can see the valleys and foothills that the front view hides. Most of my work sits in that hidden part: the services, data and devices behind a simple screen.</p>
       </div>
       <div class="cut-marks" aria-hidden="true"></div>
       <div class="deck">
@@ -66,29 +66,29 @@
   <section id="about" class="band hello">
     <img src="/home/img/valley.webp" width="1280" height="960" alt="Utkarsh smiling in a blue jacket, with a river valley and snow peaks behind">
     <div>
-      <h2>I go and look.</h2>
-      <p>I’m from Haldwani, where the plains stop and the Himalaya starts. I work on AI agents and data systems at Xebia. Before that I spent four years on real-time backends and Web3.</p>
-      <p>I like systems I can reason about: plain logic where it does the job, AI where it earns its place, and a clear answer to what happens when it breaks.</p>
+      <h2>Software, and some hardware</h2>
+      <p>I’m a software engineer from Haldwani, at the foot of the Himalaya. At Xebia I work on AI agents, data analytics and automation. Before that I spent four years building real-time trading systems and Web3 backends.</p>
+      <p>I also build hardware on my own time, including a water tank sensor and a pump controller, with the firmware and apps that run them. In both kinds of work I care about systems that are easy to understand and keep working long after the first release.</p>
       <p class="links"><a href="/about/">More about me</a></p>
     </div>
   </section>
 
   <section id="work" class="band">
-    <h2>Work, cut open</h2>
-    <p class="lede">What you see is on the surface. Go down a layer to see what it rests on.</p>
+    <h2>Selected work</h2>
+    <p class="lede">Each project is shown in layers, from what you use down to what it runs on.</p>
 
     <article class="job">
       <div class="job-head">
         <h3>AquaMind</h3>
-        <p>Tells you how much water is in the tank on the roof. It started in school, with a spare doorbell that rang when the water rose.</p>
+        <p>Tells you how much water is in the tank on the roof. It began as a school project and now has its own device, server and app.</p>
         <p class="links"><a href="https://aquamind.utkarshjoshi.com">Visit AquaMind</a><a href="https://github.com/utkarshjosh/smart-water-tank">Source</a><a href="/posts/aquamind/">The full story</a></p>
       </div>
       <div class="strata" style="--n:5">
-        <details name="aqua" open><summary>Your phone buzzes</summary><p>The app shows the level and temperature, and warns you when the tank runs low or is about to overflow.</p></details>
-        <details name="aqua"><summary>A server decides it matters</summary><p>Node and TypeScript check every reading before it is stored in PostgreSQL. Each household only sees its own devices.</p></details>
-        <details name="aqua"><summary>The device waits out bad Wi‑Fi</summary><p>An ESP8266 keeps readings in its own flash storage, so a router restart does not leave a hole in the history.</p></details>
-        <details name="aqua"><summary>An echo becomes a number</summary><p>A waterproof ultrasonic sensor times a click bouncing off the surface. Filtering throws away ripples and sudden spikes.</p></details>
-        <details name="aqua"><summary>Water, which ruins everything</summary><p>The first version put metal probes in the tank. They were rust within a month. The new sensor never touches water, but it cannot see the last 20 cm, so a full tank is the hardest thing to measure.</p></details>
+        <details name="aqua" open><summary>The app on your phone</summary><p>The app shows the level and temperature, and warns you when the tank runs low or is about to overflow.</p></details>
+        <details name="aqua"><summary>The server checks every reading</summary><p>A Node and TypeScript service validates each reading before storing it in PostgreSQL. Each household only sees its own devices.</p></details>
+        <details name="aqua"><summary>The device keeps working without Wi‑Fi</summary><p>An ESP8266 keeps readings in its own flash storage, so a router restart does not leave a hole in the history.</p></details>
+        <details name="aqua"><summary>The sensor measures by echo</summary><p>A waterproof ultrasonic sensor times a click bouncing off the surface. Filtering throws away ripples and sudden spikes.</p></details>
+        <details name="aqua"><summary>Nothing touches the water</summary><p>The first version put metal probes in the tank. They rusted within a month. The new sensor never touches water, but it cannot see the last 20 cm, so a full tank is the hardest thing to measure.</p></details>
       </div>
     </article>
 
@@ -99,10 +99,10 @@
         <p class="links"><a href="https://github.com/utkarshjosh/citations">Source</a><a href="/posts/building-citations-tiktok-for-research/">How it was built</a></p>
       </div>
       <div class="strata" style="--n:4">
-        <details name="cite" open><summary>One card, one paper</summary><p>A phone-first web app you can install. Swipe up for the next paper.</p></details>
-        <details name="cite"><summary>Three questions, answered in order</summary><p>Separate steps write the summary, explain why the paper matters, and look for practical uses. Each hands structured data to the next.</p></details>
-        <details name="cite"><summary>A check before anything ships</summary><p>A last step validates what the model wrote. A paper that fails is logged and skipped, and the rest keep moving.</p></details>
-        <details name="cite"><summary>Two model providers, on purpose</summary><p>Gemini and Groq can both do the work, which keeps the cost down and means one outage is not the end of the day.</p></details>
+        <details name="cite" open><summary>One paper per card</summary><p>A phone-first web app you can install. Swipe up for the next paper.</p></details>
+        <details name="cite"><summary>Three steps for each paper</summary><p>Separate steps write the summary, explain why the paper matters, and look for practical uses. Each hands structured data to the next.</p></details>
+        <details name="cite"><summary>A check before publishing</summary><p>A last step validates what the model wrote. A paper that fails is logged and skipped, and the rest keep moving.</p></details>
+        <details name="cite"><summary>Two model providers</summary><p>Gemini and Groq can both do the work, which keeps the cost down and lets the app carry on if one of them has an outage.</p></details>
       </div>
     </article>
 
@@ -122,12 +122,12 @@
 
   <section id="workshop" class="dark shop"><div class="band">
     <div class="shop-top">
-      <div><h2>Workshop</h2><p class="lede">Unfinished, on purpose or otherwise.</p></div>
+      <div><h2>Workshop</h2><p class="lede">Hardware I’m still building and testing.</p></div>
       <img src="/home/img/desk.webp" width="1800" height="1121" alt="A desk with a laptop, a monitor, a mechanical keyboard and a fair amount of cable" loading="lazy">
     </div>
     <div class="bench">
       <div>
-        <h3>A pump switch that cannot be trusted yet</h3>
+        <h3>A controller for the water pump</h3>
         <p>The other half of AquaMind: a relay that turns the water pump on from a phone or from the switch on the wall. It runs on the bench with an LED standing in for the pump.</p>
       </div>
       <figure>
@@ -143,7 +143,7 @@
       <ul class="rules">
         <li>Always starts with the pump off, because a power cut should never switch it on.</li>
         <li>Turns itself off after 45 minutes, with or without Wi‑Fi.</li>
-        <li>Any flip of the wall switch changes the pump, so the switch and the app never argue about who is right.</li>
+        <li>Any flip of the wall switch changes the pump, so the switch and the app always stay in step.</li>
       </ul>
     </div>
   </div></section>
@@ -152,9 +152,9 @@
     <h2>Field notes</h2>
     <ul class="notes">
       <li><a href="/posts/the-graph-is-not-the-agent/"><span>The graph isn’t the agent</span><small>Why a tool loop makes a great demo and a poor agent</small><time datetime="2026-07-01">July 2026</time></a></li>
-      <li><a href="/posts/aquamind/"><span>From rusted wires to cloud native</span><small>From a school doorbell hack to a device with its own app</small><time datetime="2025-12-09">December 2025</time></a></li>
-      <li><a href="/posts/automating-the-mundane/"><span>Automating the mundane</span><small>A great deal of engineering to avoid one button</small><time datetime="2025-11-26">November 2025</time></a></li>
-      <li><a href="/posts/free-docker-pipeline/"><span>A zero-cost release pipeline</span><small>Shipping containers without a bill</small><time datetime="2025-11-22">November 2025</time></a></li>
+      <li><a href="/posts/aquamind/"><span>From rusted wires to cloud native</span><small>How a school project became a device with its own app</small><time datetime="2025-12-09">December 2025</time></a></li>
+      <li><a href="/posts/automating-the-mundane/"><span>Automating the mundane</span><small>An attendance bot built with Node.js, Flutter and Puppeteer</small><time datetime="2025-11-26">November 2025</time></a></li>
+      <li><a href="/posts/free-docker-pipeline/"><span>A zero-cost release pipeline</span><small>Building and releasing containers on free tiers</small><time datetime="2025-11-22">November 2025</time></a></li>
     </ul>
     <p class="links"><a href="/posts/">All field notes</a></p>
   </section>
@@ -162,22 +162,21 @@
   <section id="outside" class="band outside">
     <div class="outside-copy">
       <h2>Outside the editor</h2>
-      <p>I ride a mountain bike, walk uphill for fun, play the keyboard, and read people like Dostoevsky and Sapolsky on why we do what we do. I will also research a dashcam for far longer than it deserves.</p>
+      <p>Away from work I’m usually walking or cycling in the hills, or playing the keyboard.</p>
     </div>
-    <figure class="p-trek"><img src="/home/img/trek.webp" width="1080" height="1296" alt="Utkarsh with a rucksack and walking stick on a path through tall grass, hills behind" loading="lazy"><figcaption>The slow way up.</figcaption></figure>
-    <figure class="p-ride"><img src="/home/img/ride.webp" width="1500" height="1069" alt="Utkarsh in a cycling helmet and face cover among pine trees" loading="lazy"><figcaption>Out on the bike. Under there somewhere.</figcaption></figure>
-    <figure class="p-gunji"><img src="/home/img/gunji.webp" width="960" height="1152" alt="Utkarsh with arms spread under a wooden gate that reads I love Gunji" loading="lazy"><figcaption>Gunji, up near the border.</figcaption></figure>
-    <figure class="p-cool"><img src="/home/img/cool.webp" width="900" height="1056" alt="Utkarsh laughing in giant novelty glasses that spell Cool" loading="lazy"><figcaption>Serious research, eyewear division.</figcaption></figure>
-    <figure class="p-lake"><img src="/home/img/lake.webp" width="1200" height="1280" alt="Utkarsh by a lake at night, town lights reflected in the water" loading="lazy"><figcaption>Night by the lake.</figcaption></figure>
-    <figure class="p-coffee"><img src="/home/img/coffee.webp" width="900" height="1032" alt="Coffee in a yellow cup beside a keyboard" loading="lazy"><figcaption>Not that sort of keyboard.</figcaption></figure>
+    <figure class="p-trek"><img src="/home/img/trek.webp" width="1080" height="1296" alt="Utkarsh with a rucksack and walking stick on a path through tall grass, hills behind" loading="lazy"><figcaption>Walking in the hills</figcaption></figure>
+    <figure class="p-ride"><img src="/home/img/ride.webp" width="1500" height="1069" alt="Utkarsh in a cycling helmet and face cover among pine trees" loading="lazy"><figcaption>Cycling through pine forest</figcaption></figure>
+    <figure class="p-gunji"><img src="/home/img/gunji.webp" width="960" height="1152" alt="Utkarsh with arms spread under a wooden gate that reads I love Gunji" loading="lazy"><figcaption>Gunji, Uttarakhand</figcaption></figure>
+    <figure class="p-lake"><img src="/home/img/lake.webp" width="1200" height="1280" alt="Utkarsh by a lake at night, town lights reflected in the water" loading="lazy"><figcaption>By the lake at night</figcaption></figure>
+    <figure class="p-coffee"><img src="/home/img/coffee.webp" width="900" height="1032" alt="Coffee in a yellow cup beside a keyboard" loading="lazy"><figcaption>Coffee at the desk</figcaption></figure>
   </section>
 </main>
 
 <footer class="dark"><div class="band foot">
   <img src="/home/img/studio.webp" width="760" height="950" alt="Portrait of Utkarsh Joshi" loading="lazy">
   <div>
-    <h2>Say hello</h2>
-    <p class="now">Right now I’m teaching a relay to be careful with a water pump, and getting Still out of beta.</p>
+    <h2>Get in touch</h2>
+    <p class="now">I’m currently building the pump controller for AquaMind and getting Still ready to leave beta.</p>
     <p class="links"><a href="https://linkedin.com/in/utkarshwithknack">LinkedIn</a><a href="https://github.com/utkarshjosh">GitHub</a><a href="https://x.com/Utkajoshi">X</a></p>
     <p class="credit">The view at the top is calculated, not photographed: public elevation data, seen from near Mukteshwar in Uttarakhand, checked against photos from there, lit by the sun and moon where they really are, with the real stars at night. The snow line is the usual one for the time of year, not today’s snowfall. Weather is a forecast model’s hourly estimate, not a station on the summit. Heights are stretched <span id="stretch">1.5</span> times so the peaks read on a screen. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation data credits</a>. Snow: <a href="https://doi.org/10.5194/tc-19-5283-2025">Sasaki et al. 2025</a> and ERA5-Land. Weather: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Stars: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>.</p>
   </div>

@@ -126,7 +126,7 @@ h1{font-size:clamp(2.7rem,6vw,5.6rem);font-stretch:112%;font-weight:500;letter-s
 .outside-copy p{color:var(--soft);font-size:1.12rem;margin-top:22px;max-width:34em}
 .outside figcaption{font-size:.95rem;color:var(--soft);margin-top:12px}
 .p-trek{grid-column:8/13}.p-ride{grid-column:1/8}.p-gunji{grid-column:9/13;margin-top:clamp(0px,9vw,150px)}
-.p-cool{grid-column:2/5;margin-top:clamp(0px,5vw,80px)}.p-lake{grid-column:6/10}.p-coffee{grid-column:10/13;align-self:end}
+.p-lake{grid-column:2/7}.p-coffee{grid-column:8/12;align-self:end}
 
 .foot{display:grid;grid-template-columns:minmax(180px,320px) minmax(0,1fr);gap:40px clamp(40px,8vw,140px);align-items:end;padding-top:clamp(80px,10vw,150px);padding-bottom:clamp(60px,7vw,100px)}
 .now{font-size:1.2rem;margin:20px 0 24px;max-width:32em}
@@ -141,7 +141,7 @@ h1{font-size:clamp(2.7rem,6vw,5.6rem);font-stretch:112%;font-weight:500;letter-s
   .notes a{grid-template-columns:1fr}.notes time{text-align:left}
   .strata p{padding-right:26px}
   .outside-copy{grid-column:1/-1}
-  .p-trek{grid-column:3/13}.p-ride{grid-column:1/-1}.p-gunji{grid-column:1/8}.p-cool{grid-column:8/13;margin-top:60px}.p-lake{grid-column:1/10}.p-coffee{grid-column:6/13}
+  .p-trek{grid-column:3/13}.p-ride{grid-column:1/-1}.p-gunji{grid-column:1/10}.p-lake{grid-column:4/13}.p-coffee{grid-column:1/8}
   .foot img{max-width:220px}
   .deck{flex-direction:column;align-items:stretch;gap:10px;padding-bottom:14px}
   .clock{width:100%}
