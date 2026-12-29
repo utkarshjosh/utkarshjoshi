@@ -112,7 +112,7 @@ h1{font-size:clamp(2.7rem,6vw,5.6rem);font-stretch:112%;font-weight:500;letter-s
 .bench h3{font-size:clamp(1.5rem,2.2vw,2rem);margin-bottom:14px}
 .bench p,.rules{color:var(--soft)}
 .bench svg{width:100%;max-width:640px;display:block;color:var(--tungsten)}
-.bench text{font:400 13px var(--mono)}
+.bench text{font:400 14px var(--mono)}
 .rules{grid-column:1/-1;list-style:none;padding:0;margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px clamp(28px,5vw,84px)}
 
 .notes{list-style:none;padding:0;margin:clamp(40px,5vw,80px) 0 34px}
@@ -138,6 +138,7 @@ h1{font-size:clamp(2.7rem,6vw,5.6rem);font-stretch:112%;font-weight:500;letter-s
   .hello,.job,.shop-top,.bench,.foot{grid-template-columns:1fr}
   .job-head{position:static}
   .rules{grid-template-columns:1fr}
+  .bench text{font-size:19px}
   .notes a{grid-template-columns:1fr}.notes time{text-align:left}
   .strata p{padding-right:26px}
   .outside-copy{grid-column:1/-1}

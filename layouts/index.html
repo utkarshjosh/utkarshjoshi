@@ -27,7 +27,7 @@
 <header class="bar">
   <a class="bar-name" href="#top">Utkarsh Joshi</a>
   <nav aria-label="Main">
-    <a href="#work">Work</a><a href="#workshop">Workshop</a><a href="#notes">Field notes</a><a href="#outside">Outside</a>
+    <a href="#work">Work</a><a href="#hardware">Hardware</a><a href="#notes">Field notes</a><a href="#outside">Outside</a>
   </nav>
 </header>
 
@@ -68,14 +68,16 @@
     <div>
       <h2>Software, and some hardware</h2>
       <p>I’m a software engineer from Haldwani, at the foot of the Himalaya. At Xebia I work on AI agents, data analytics and automation. Before that I spent four years building real-time trading systems and Web3 backends.</p>
-      <p>I also build hardware on my own time, including a water tank sensor and a pump controller, with the firmware and apps that run them. In both kinds of work I care about systems that are easy to understand and keep working long after the first release.</p>
+      <p>I also build hardware on my own time: connected devices, with the firmware and apps that run them. In both kinds of work I care about systems that are easy to understand and keep working long after the first release.</p>
       <p class="links"><a href="/about/">More about me</a></p>
     </div>
   </section>
 
   <section id="work" class="band">
-    <h2>Selected work</h2>
-    <p class="lede">Each project is shown in layers, from what you use down to what it runs on.</p>
+    <div class="shop-top">
+      <div><h2>Selected work</h2><p class="lede">Each project is shown in layers, from what you use down to what it runs on.</p></div>
+      <img src="/home/img/desk.webp" width="1800" height="1121" alt="Utkarsh’s everyday work desk, with a laptop, a monitor and a keyboard" loading="lazy">
+    </div>
 
     <article class="job">
       <div class="job-head">
@@ -120,30 +122,29 @@
     <p class="links more"><a href="/projects/">Everything else I’ve built</a></p>
   </section>
 
-  <section id="workshop" class="dark shop"><div class="band">
-    <div class="shop-top">
-      <div><h2>Workshop</h2><p class="lede">Hardware I’m still building and testing.</p></div>
-      <img src="/home/img/desk.webp" width="1800" height="1121" alt="A desk with a laptop, a monitor, a mechanical keyboard and a fair amount of cable" loading="lazy">
-    </div>
+  <section id="hardware" class="dark shop"><div class="band">
+    <h2>Hardware</h2>
+    <p class="lede">I’ve been building electronics since school. These days I make connected devices, from the wiring and firmware to the server and the app.</p>
     <div class="bench">
       <div>
-        <h3>A controller for the water pump</h3>
-        <p>The other half of AquaMind: a relay that turns the water pump on from a phone or from the switch on the wall. It runs on the bench with an LED standing in for the pump.</p>
+        <h3>How I build a device</h3>
+        <p>A small controller reads the sensors and switches, and makes the important decisions itself. The server keeps the history, and the app shows what is going on.</p>
       </div>
       <figure>
-        <svg id="relay" viewBox="0 0 520 210" role="img" aria-label="Wall switch and phone both feed a controller, which drives a relay and then the pump">
+        <svg viewBox="0 0 520 220" role="img" aria-label="A sensor and a switch feed a controller. The controller drives a motor through a relay, and sends data to a server and on to an app">
           <g fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M78 52H176V92H220M74 158H176V118H220M300 105H362M418 105H452"/>
-            <rect x="220" y="70" width="80" height="70"/><path d="M362 105l44-22M412 105h6"/><circle cx="362" cy="105" r="3.5" fill="currentColor"/><circle cx="414" cy="105" r="3.5" fill="currentColor"/>
-            <circle cx="474" cy="105" r="22"/><path d="M50 40h28v24H50zM56 138h18v40H56z"/>
+            <circle cx="50" cy="60" r="18"/><circle cx="50" cy="60" r="7"/><path d="M68 60H130V95H170M72 155H130V120H170"/><path d="M28 142h44v26H28zM50 142v26"/>
+            <rect x="170" y="70" width="90" height="75"/>
+            <path d="M260 90H300V55H330M390 55H440"/><path d="M330 35h60v40H330zM342 48h24M342 62h24"/><rect x="440" y="32" width="26" height="46" rx="3"/>
+            <path d="M260 125H300V160H335M335 160l40-20M382 160H431"/><circle cx="335" cy="160" r="3.5" fill="currentColor"/><circle cx="380" cy="160" r="3.5" fill="currentColor"/><circle cx="453" cy="160" r="22"/>
           </g>
-          <g fill="currentColor" font-size="13"><text x="38" y="28">Wall switch</text><text x="44" y="198">Phone</text><text x="222" y="60">Controller</text><text x="366" y="138">Relay</text><text x="456" y="148">Pump</text></g>
+          <g fill="currentColor" text-anchor="middle"><text x="50" y="30">Sensor</text><text x="50" y="192">Switch</text><text x="215" y="58">Controller</text><text x="360" y="22">Server</text><text x="453" y="22">App</text><text x="358" y="206">Relay</text><text x="453" y="206">Motor</text></g>
         </svg>
       </figure>
       <ul class="rules">
-        <li>Always starts with the pump off, because a power cut should never switch it on.</li>
-        <li>Turns itself off after 45 minutes, with or without Wi‑Fi.</li>
-        <li>Any flip of the wall switch changes the pump, so the switch and the app always stay in step.</li>
+        <li>A device should do its main job without the internet.</li>
+        <li>After a power cut, it should always start in a safe state.</li>
+        <li>The physical switch should work even when the app doesn’t.</li>
       </ul>
     </div>
   </div></section>
@@ -162,13 +163,13 @@
   <section id="outside" class="band outside">
     <div class="outside-copy">
       <h2>Outside the editor</h2>
-      <p>Away from work I’m usually walking or cycling in the hills, or playing the keyboard.</p>
+      <p>I like to bike, trek and play the keyboard.</p>
     </div>
-    <figure class="p-trek"><img src="/home/img/trek.webp" width="1080" height="1296" alt="Utkarsh with a rucksack and walking stick on a path through tall grass, hills behind" loading="lazy"><figcaption>Walking in the hills</figcaption></figure>
-    <figure class="p-ride"><img src="/home/img/ride.webp" width="1500" height="1069" alt="Utkarsh in a cycling helmet and face cover among pine trees" loading="lazy"><figcaption>Cycling through pine forest</figcaption></figure>
+    <figure class="p-trek"><img src="/home/img/trek.webp" width="1080" height="1296" alt="Utkarsh with a rucksack and walking stick on a path through tall grass, hills behind" loading="lazy"><figcaption>On a trek</figcaption></figure>
+    <figure class="p-ride"><img src="/home/img/ride.webp" width="1500" height="1069" alt="Utkarsh in a cycling helmet and face cover, with trees behind" loading="lazy"><figcaption>On the bike</figcaption></figure>
     <figure class="p-gunji"><img src="/home/img/gunji.webp" width="960" height="1152" alt="Utkarsh with arms spread under a wooden gate that reads I love Gunji" loading="lazy"><figcaption>Gunji, Uttarakhand</figcaption></figure>
-    <figure class="p-lake"><img src="/home/img/lake.webp" width="1200" height="1280" alt="Utkarsh by a lake at night, town lights reflected in the water" loading="lazy"><figcaption>By the lake at night</figcaption></figure>
-    <figure class="p-coffee"><img src="/home/img/coffee.webp" width="900" height="1032" alt="Coffee in a yellow cup beside a keyboard" loading="lazy"><figcaption>Coffee at the desk</figcaption></figure>
+    <figure class="p-lake"><img src="/home/img/lake.webp" width="1200" height="1280" alt="Utkarsh by a lake at night, town lights reflected in the water" loading="lazy"><figcaption>By the lake</figcaption></figure>
+    <figure class="p-coffee"><img src="/home/img/coffee.webp" width="900" height="1032" alt="Coffee in a yellow cup beside a keyboard" loading="lazy"><figcaption>Coffee</figcaption></figure>
   </section>
 </main>
 
@@ -176,7 +177,7 @@
   <img src="/home/img/studio.webp" width="760" height="950" alt="Portrait of Utkarsh Joshi" loading="lazy">
   <div>
     <h2>Get in touch</h2>
-    <p class="now">I’m currently building the pump controller for AquaMind and getting Still ready to leave beta.</p>
+    <p class="now">For work or a project, message me on LinkedIn.</p>
     <p class="links"><a href="https://linkedin.com/in/utkarshwithknack">LinkedIn</a><a href="https://github.com/utkarshjosh">GitHub</a><a href="https://x.com/Utkajoshi">X</a></p>
     <p class="credit">The view at the top is calculated, not photographed: public elevation data, seen from near Mukteshwar in Uttarakhand, checked against photos from there, lit by the sun and moon where they really are, with the real stars at night. The snow line is the usual one for the time of year, not today’s snowfall. Weather is a forecast model’s hourly estimate, not a station on the summit. Heights are stretched <span id="stretch">1.5</span> times so the peaks read on a screen. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation data credits</a>. Snow: <a href="https://doi.org/10.5194/tc-19-5283-2025">Sasaki et al. 2025</a> and ERA5-Land. Weather: <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Stars: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>.</p>
   </div>
